@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import HeroOutfit from '../make/HeroOutfit.vue'
 import NumberBlocks from '../make/NumberBlocks.vue'
 import { makeQuestion } from '../make/design'
+import DinosaurTrail from './DinosaurTrail.vue'
 import dinosaurClues from './dinosaurClues.json'
 import { playRobotStory } from './robotStory'
 import { badgesPerStop, stops, totalBadges } from './stops'
@@ -21,6 +22,7 @@ const stop = computed(() => stops[active.value])
 const dinosaurStop = computed(() => active.value === 0)
 const clue = computed(() => dinosaurClues[badges.value])
 const dinosaurFound = computed(() => dinosaurStop.value && badges.value === badgesPerStop)
+const dinosaurVisible = ref(false)
 const heading = ref<HTMLElement>()
 const clueHeading = ref<HTMLElement>()
 const feedback = ref('')
@@ -102,17 +104,26 @@ function stopStory() {
 function playClue() {
   stopStory()
   if (speech) window.speechSynthesis.cancel()
+  const revealingThisClue = dinosaurFound.value
   const audio = new Audio(`${base}dinosaur/${badges.value}.mp3`)
   storyVoice.value = 'loading'
-  audio.onplaying = () => { storyVoice.value = 'playing' }
+  audio.onplaying = () => {
+    storyVoice.value = 'playing'
+    if (revealingThisClue) dinosaurVisible.value = true
+  }
   audio.onended = () => { storyVoice.value = 'done' }
-  audio.onerror = () => { storyVoice.value = 'error' }
+  const onAudioError = () => {
+    storyVoice.value = 'error'
+    if (revealingThisClue) dinosaurVisible.value = true
+  }
+  audio.onerror = onAudioError
   stopRobot = () => {
     audio.onplaying = audio.onended = audio.onerror = null
     audio.pause()
+    if (revealingThisClue) dinosaurVisible.value = true
   }
   void audio.play().catch(() => {
-    if (audio.onerror) storyVoice.value = 'error'
+    if (audio.onerror) onAudioError()
   })
 }
 
@@ -192,6 +203,7 @@ function read() {
         <section v-if="dinosaurStop" class="dinosaur-clue" aria-labelledby="clue-title">
           <div>
             <h3 id="clue-title" ref="clueHeading" tabindex="-1">{{ dinosaurFound ? 'You found a Triceratops!' : badges ? `Clue ${badges} of ${badgesPerStop}` : 'Who left these footprints?' }}</h3>
+            <DinosaurTrail :tracks="badges" :reveal="dinosaurVisible" />
             <p aria-live="polite">{{ clue }}</p>
           </div>
           <button class="listen secondary" type="button" @click="toggleRobot">
