@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: build40for40/actions/setup@v1
+        id: setup
+      - run: pnpm check
+      - run: pnpm build
+      - uses: build40for40/actions/deploy-worker@v1
+        if: github.event_name == 'push'
+        with:
+          api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          package-manager: ${{ steps.setup.outputs.package-manager }}
