@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import HeroOutfit from '../make/HeroOutfit.vue'
 import NumberBlocks from '../make/NumberBlocks.vue'
 import { makeQuestion } from '../make/design'
+import Finale from './Finale.vue'
 import DinosaurTrail from './DinosaurTrail.vue'
 import MysteryScene from './MysteryScene.vue'
 import stopMysteries from './stopMysteries.json'
@@ -38,6 +39,12 @@ const choices = ref<number[]>([])
 const question = ref(makeQuestion('count', 5))
 const range = ref<5 | 10>(5)
 const finishedStop = computed(() => badges.value >= (active.value + 1) * badgesPerStop)
+const adventureComplete = computed(() => !replayingStop && badges.value === totalBadges)
+const continueLabel = computed(() => {
+  if (!finishedStop.value) return 'Follow the trail'
+  if (replayingStop) return 'Back to the time map'
+  return adventureComplete.value ? 'Celebrate all 80 badges!' : 'Keep travelling'
+})
 const prompt = computed(() => {
   switch (stop.value?.maths) {
     case 'spot': return 'How many can you spot?'
@@ -118,7 +125,10 @@ function playClue() {
     storyVoice.value = 'playing'
     if (revealingThisClue) revealVisible.value = true
   }
-  audio.onended = () => { storyVoice.value = 'done' }
+  audio.onended = () => {
+    storyVoice.value = 'done'
+    if (revealingThisClue && adventureComplete.value) continueStory()
+  }
   const onAudioError = () => {
     storyVoice.value = 'error'
     if (revealingThisClue) revealVisible.value = true
@@ -229,16 +239,12 @@ onBeforeUnmount(stopStory)
           </p>
           <template v-if="correct">
             <a v-if="finishedStop" class="button secondary" :href="`${base}?maker=1&stop=${active + 1}`">Make my own {{ stop.title.toLowerCase() }} game</a>
-            <button type="button" @click="continueStory">{{ finishedStop ? (replayingStop ? 'Back to the time map' : 'Keep travelling') : 'Follow the trail' }}</button>
+            <button type="button" @click="continueStory">{{ continueLabel }}</button>
           </template>
         </template>
         <p v-if="finishedStop" class="source">{{ stop.fact }} <a :href="stop.source" target="_blank" rel="noopener">Grown-ups · Read about this stop</a></p>
       </article>
-      <article v-else class="scene space">
-        <h2 ref="heading" tabindex="-1">The time map is complete!</h2>
-        <p>You found all 80 number badges. Now it’s your turn to make an adventure.</p>
-        <a class="button" :href="`${base}?maker=1`">Make my own game</a>
-      </article>
+      <Finale v-else-if="adventureComplete" />
     </section>
   </main>
 </template>
