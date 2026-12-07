@@ -18,7 +18,7 @@ export const stops: Stop[] = [
     fact: 'Long before people, dinosaurs roamed Earth. Most kinds died out about 66 million years ago.',
     story: 'Frog finds a giant footprint. “Was that you, Dragon?” Help Frog count tracks before the mud dries.',
     world: 'jungle', hero: 'frog', maths: 'count', icon: '🐾',
-    source: 'https://www.nhm.ac.uk/discover/what-killed-the-dinosaurs.html',
+    source: 'https://www.nhm.ac.uk/discover/dino-directory/triceratops.html',
   },
   {
     title: 'The stone toolbox', number: '3.3 million years ago',

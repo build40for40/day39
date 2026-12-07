@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import HeroOutfit from '../make/HeroOutfit.vue'
 import NumberBlocks from '../make/NumberBlocks.vue'
 import { makeQuestion } from '../make/design'
+import dinosaurClues from './dinosaurClues.json'
 import { playRobotStory } from './robotStory'
 import { badgesPerStop, stops, totalBadges } from './stops'
 
@@ -11,12 +12,17 @@ const progressKey = 'day39:adventure-badges'
 function savedBadges() {
   try { return Number(localStorage.getItem(progressKey)) } catch { return 0 }
 }
-const saved = savedBadges()
+const replayingDinosaur = new URLSearchParams(window.location.search).has('dinosaur')
+const saved = replayingDinosaur ? 0 : savedBadges()
 const badges = ref(Number.isInteger(saved) && saved >= 0 && saved <= totalBadges ? saved : 0)
 const active = ref(Math.floor(badges.value / badgesPerStop))
 const playing = ref(badges.value % badgesPerStop !== 0)
 const stop = computed(() => stops[active.value])
+const dinosaurStop = computed(() => active.value === 0)
+const clue = computed(() => dinosaurClues[badges.value])
+const dinosaurFound = computed(() => dinosaurStop.value && badges.value === badgesPerStop)
 const heading = ref<HTMLElement>()
+const clueHeading = ref<HTMLElement>()
 const feedback = ref('')
 const correct = ref(false)
 const choices = ref<number[]>([])
@@ -61,11 +67,22 @@ function answer(value: number) {
   correct.value = true
   feedback.value = 'You found a number badge!'
   badges.value++
-  try { localStorage.setItem(progressKey, String(badges.value)) } catch { /* Play still works. */ }
+  if (!replayingDinosaur) {
+    try { localStorage.setItem(progressKey, String(badges.value)) } catch { /* Play still works. */ }
+  }
+  if (dinosaurStop.value) {
+    playClue()
+    void nextTick(() => clueHeading.value?.focus())
+  }
 }
 
 function continueStory() {
   if (finishedStop.value) {
+    if (replayingDinosaur) {
+      window.location.assign(base)
+      return
+    }
+    if (dinosaurStop.value) stopStory()
     active.value++
     playing.value = false
   }
@@ -76,10 +93,41 @@ function continueStory() {
 const storyVoice = ref<'idle' | 'loading' | 'playing' | 'done' | 'error'>('idle')
 let stopRobot: (() => void) | undefined
 
+function stopStory() {
+  stopRobot?.()
+  stopRobot = undefined
+  storyVoice.value = 'idle'
+}
+
+function playClue() {
+  stopStory()
+  if (speech) window.speechSynthesis.cancel()
+  const audio = new Audio(`${base}dinosaur/${badges.value}.mp3`)
+  storyVoice.value = 'loading'
+  audio.onplaying = () => { storyVoice.value = 'playing' }
+  audio.onended = () => { storyVoice.value = 'done' }
+  audio.onerror = () => { storyVoice.value = 'error' }
+  stopRobot = () => {
+    audio.onplaying = audio.onended = audio.onerror = null
+    audio.pause()
+  }
+  void audio.play().catch(() => {
+    if (audio.onerror) storyVoice.value = 'error'
+  })
+}
+
+function startStop() {
+  playing.value = true
+  if (dinosaurStop.value && (storyVoice.value === 'idle' || storyVoice.value === 'error')) playClue()
+}
+
 function toggleRobot() {
   if (storyVoice.value === 'loading' || storyVoice.value === 'playing') {
-    stopRobot?.()
-    storyVoice.value = 'idle'
+    stopStory()
+    return
+  }
+  if (dinosaurStop.value) {
+    playClue()
     return
   }
   if (speech) window.speechSynthesis.cancel()
@@ -87,12 +135,11 @@ function toggleRobot() {
   stopRobot = playRobotStory((status) => { storyVoice.value = status })
 }
 
-onBeforeUnmount(() => stopRobot?.())
+onBeforeUnmount(stopStory)
 
 function read() {
   if (!stop.value) return
-  stopRobot?.()
-  storyVoice.value = 'idle'
+  stopStory()
   window.speechSynthesis.cancel()
   const text = playing.value ? prompt.value : `${stop.value.fact} ${stop.value.story}`
   const line = new SpeechSynthesisUtterance(text)
@@ -118,6 +165,7 @@ function read() {
       <p class="story-status" role="status">
         {{ storyVoice === 'loading' ? 'Robot is getting ready…' : storyVoice === 'playing' ? 'Robot is telling a story.' : storyVoice === 'error' ? 'Robot couldn’t play the story. Tap Robot to try again.' : '' }}
       </p>
+      <a v-if="!dinosaurStop" class="replay-mystery" :href="`${base}?dinosaur=1`">Replay the dinosaur mystery</a>
       <a :href="`${base}?maker=1`">Make my own game <span aria-hidden="true">↗</span></a>
     </header>
 
@@ -141,15 +189,24 @@ function read() {
             <h2 ref="heading" tabindex="-1">{{ stop.title }}</h2>
           </div>
         </div>
-        <button v-if="speech && !correct" class="listen secondary" type="button" @click="read">Read aloud</button>
+        <section v-if="dinosaurStop" class="dinosaur-clue" aria-labelledby="clue-title">
+          <div>
+            <h3 id="clue-title" ref="clueHeading" tabindex="-1">{{ dinosaurFound ? 'You found a Triceratops!' : badges ? `Clue ${badges} of ${badgesPerStop}` : 'Who left these footprints?' }}</h3>
+            <p aria-live="polite">{{ clue }}</p>
+          </div>
+          <button class="listen secondary" type="button" @click="toggleRobot">
+            {{ storyVoice === 'playing' || storyVoice === 'loading' ? 'Stop Robot' : 'Listen to Robot' }}
+          </button>
+        </section>
+        <button v-else-if="speech && !correct" class="listen secondary" type="button" @click="read">Read aloud</button>
         <template v-if="!playing">
           <p>{{ stop.fact }}</p>
-          <p>{{ stop.story }}</p>
-          <button type="button" @click="playing = true">Let’s go</button>
+          <p v-if="!dinosaurStop">{{ stop.story }}</p>
+          <button type="button" @click="startStop">{{ dinosaurStop ? 'Follow the footprints' : 'Let’s go' }}</button>
         </template>
         <template v-else>
-          <p class="prompt">{{ prompt }}</p>
-          <NumberBlocks :key="`${active}:${question.key}`" :kind="stop.maths" :range="range" :first="question.first" :second="question.second" :icon="stop.icon" />
+          <p v-if="!dinosaurFound" class="prompt">{{ dinosaurStop ? 'How many footprints can you count?' : prompt }}</p>
+          <NumberBlocks v-if="!dinosaurFound" :key="`${active}:${question.key}`" :kind="stop.maths" :range="range" :first="question.first" :second="question.second" :icon="stop.icon" />
           <div v-if="!correct" class="answers">
             <button v-for="choice in question.choices" :key="choice" type="button" :disabled="choices.includes(choice)" :class="{ wrong: choices.includes(choice) }" @click="answer(choice)">
               <span v-if="choices.includes(choice)" aria-hidden="true">✕</span>
@@ -161,10 +218,10 @@ function read() {
           </p>
           <template v-if="correct">
             <a v-if="finishedStop" class="button secondary" :href="`${base}?maker=1&stop=${active + 1}`">Make my own {{ stop.title.toLowerCase() }} game</a>
-            <button type="button" @click="continueStory">{{ finishedStop ? 'Keep travelling' : 'Next number' }}</button>
+            <button type="button" @click="continueStory">{{ finishedStop ? (replayingDinosaur ? 'Back to the time map' : 'Keep travelling') : dinosaurStop ? 'Follow the trail' : 'Next number' }}</button>
           </template>
         </template>
-        <p v-if="!playing" class="source"><a :href="stop.source" target="_blank" rel="noopener">Grown-ups · Read about this stop</a></p>
+        <p v-if="(!playing && !dinosaurStop) || dinosaurFound" class="source"><a :href="stop.source" target="_blank" rel="noopener">Grown-ups · Read about this stop</a></p>
       </article>
       <article v-else class="scene space">
         <h2 ref="heading" tabindex="-1">The time map is complete!</h2>
@@ -207,6 +264,10 @@ h2 { font-size: clamp(1.5rem, 4vw, 2.3rem); line-height: 1.1; margin: .22rem 0; 
 button, .button { background: #553680; color: white; margin-top: .65rem; }
 .listen { width: auto; padding: .4rem .8rem; min-height: 2.75rem; }
 :deep(.secondary) { background: #fffdf8; color: #553680; border: 1px solid #b9a9cf; }
+.replay-mystery { display: block; margin-bottom: .35rem; }
+.dinosaur-clue { margin: .85rem 0; padding: .9rem; border: 2px solid #8aaa5c; border-radius: .85rem; background: #fffdf1; }
+.dinosaur-clue h3 { margin: 0; font-size: clamp(1.2rem, 3vw, 1.6rem); line-height: 1.15; }
+.dinosaur-clue p { margin: .45rem 0 0; }
 .prompt { font-size: 1.2rem; font-weight: 800; }
 .answers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
 .answers button { padding-inline: .25rem; font-size: 1.24rem; }
