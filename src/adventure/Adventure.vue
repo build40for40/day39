@@ -1,0 +1,184 @@
+<script setup lang="ts">
+import { computed, nextTick, ref } from 'vue'
+import HeroOutfit from '../make/HeroOutfit.vue'
+import NumberBlocks from '../make/NumberBlocks.vue'
+import { makeQuestion } from '../make/design'
+import { badgesPerStop, stops, totalBadges } from './stops'
+
+const base = import.meta.env.BASE_URL
+const progressKey = 'day39:adventure-badges'
+function savedBadges() {
+  try { return Number(localStorage.getItem(progressKey)) } catch { return 0 }
+}
+const saved = savedBadges()
+const badges = ref(Number.isInteger(saved) && saved >= 0 && saved <= totalBadges ? saved : 0)
+const active = ref(Math.floor(badges.value / badgesPerStop))
+const playing = ref(badges.value % badgesPerStop !== 0)
+const stop = computed(() => stops[active.value])
+const heading = ref<HTMLElement>()
+const feedback = ref('')
+const correct = ref(false)
+const choices = ref<number[]>([])
+const question = ref(makeQuestion('count', 5))
+const speech = typeof window.speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined'
+const range = ref<5 | 10>(5)
+const finishedStop = computed(() => badges.value >= (active.value + 1) * badgesPerStop)
+const prompt = computed(() => {
+  switch (stop.value?.maths) {
+    case 'spot': return 'How many can you spot?'
+    case 'add': return 'How many altogether?'
+    case 'make': return 'How many more to fill the frame?'
+    case 'compare': return 'Which row has more?'
+    case 'subtract': return `Take away ${question.value.second}. How many are left?`
+    default: return 'How many can you count?'
+  }
+})
+
+function newQuestion() {
+  const current = stop.value
+  if (!current) return
+  range.value = badges.value % badgesPerStop < 5 ? 5 : 10
+  question.value = makeQuestion(current.maths, range.value, question.value.key)
+  choices.value = []
+  feedback.value = ''
+  correct.value = false
+}
+
+newQuestion()
+
+function focusHeading() {
+  void nextTick(() => heading.value?.focus())
+}
+
+function answer(value: number) {
+  if (correct.value || finishedStop.value) return
+  if (value !== question.value.answer) {
+    choices.value.push(value)
+    feedback.value = 'Look again. You can try another answer.'
+    return
+  }
+  correct.value = true
+  feedback.value = 'You found a number badge!'
+  badges.value++
+  try { localStorage.setItem(progressKey, String(badges.value)) } catch { /* Play still works. */ }
+}
+
+function continueStory() {
+  if (finishedStop.value) {
+    active.value++
+    playing.value = false
+  }
+  newQuestion()
+  focusHeading()
+}
+
+function read() {
+  if (!stop.value) return
+  window.speechSynthesis.cancel()
+  const text = playing.value ? prompt.value : `${stop.value.fact} ${stop.value.story}`
+  const line = new SpeechSynthesisUtterance(text)
+  line.lang = 'en-GB'
+  window.speechSynthesis.speak(line)
+}
+</script>
+
+<template>
+  <main class="adventure">
+    <header>
+      <p class="eyebrow">Day 39 · Made for 5-year-olds</p>
+      <h1>The History of the World <em>in 80 Numbers</em></h1>
+      <p>Help Robot, Frog and Dragon fill their time map. Play their adventure, or make one of your own.</p>
+      <div class="crew" aria-label="Robot, Frog and Dragon">
+        <HeroOutfit world="space" hero="robot" />
+        <HeroOutfit world="jungle" hero="frog" />
+        <HeroOutfit world="sea" hero="dragon" />
+      </div>
+      <a :href="`${base}?maker=1`">Make my own game <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <section class="journey" aria-label="Time map">
+      <div class="meter">
+        <label for="badges"><strong>{{ badges }} / {{ totalBadges }}</strong> number badges</label>
+        <progress id="badges" :value="badges" :max="totalBadges" />
+      </div>
+      <ol class="route" aria-label="Adventure stops">
+        <li v-for="(item, index) in stops" :key="item.title" :aria-current="active === index ? 'step' : undefined"
+          :class="{ visited: badges >= (index + 1) * badgesPerStop }" :title="item.title">
+          <span aria-hidden="true">{{ item.icon }}</span><span class="visually-hidden">{{ item.title }}</span>
+        </li>
+      </ol>
+
+      <article v-if="stop" class="scene" :class="stop.world">
+        <div class="scene-top">
+          <HeroOutfit :world="stop.world" :hero="stop.hero" />
+          <div>
+            <p>{{ stop.number }}</p>
+            <h2 ref="heading" tabindex="-1">{{ stop.title }}</h2>
+          </div>
+        </div>
+        <button v-if="speech && !correct" class="listen secondary" type="button" @click="read">Read aloud</button>
+        <template v-if="!playing">
+          <p>{{ stop.fact }}</p>
+          <p>{{ stop.story }}</p>
+          <button type="button" @click="playing = true">Let’s go</button>
+        </template>
+        <template v-else>
+          <p class="prompt">{{ prompt }}</p>
+          <NumberBlocks :key="`${active}:${question.key}`" :kind="stop.maths" :range="range" :first="question.first" :second="question.second" :icon="stop.icon" />
+          <div v-if="!correct" class="answers">
+            <button v-for="choice in question.choices" :key="choice" type="button" :disabled="choices.includes(choice)" @click="answer(choice)">
+              {{ stop.maths === 'compare' ? ['Top', 'Same', 'Bottom'][choice] : choice }}
+            </button>
+          </div>
+          <p class="feedback" role="status">{{ feedback }}</p>
+          <template v-if="correct">
+            <a v-if="finishedStop" class="button secondary" :href="`${base}?maker=1&stop=${active + 1}`">Make my own {{ stop.title.toLowerCase() }} game</a>
+            <button type="button" @click="continueStory">{{ finishedStop ? 'Keep travelling' : 'Next number' }}</button>
+          </template>
+        </template>
+        <p v-if="!playing" class="source"><a :href="stop.source" target="_blank" rel="noopener">Grown-ups · Read about this stop</a></p>
+      </article>
+      <article v-else class="scene space">
+        <h2 ref="heading" tabindex="-1">The time map is complete!</h2>
+        <p>You found all 80 number badges. Now it’s your turn to make an adventure.</p>
+        <a class="button" :href="`${base}?maker=1`">Make my own game</a>
+      </article>
+    </section>
+  </main>
+</template>
+
+<style scoped>
+.adventure { max-width: 62rem; color-scheme: light; color: #202445; padding: clamp(1rem, 4vw, 3rem); }
+:global(body:has(.adventure)) { background: #f8f3e9; }
+header { text-align: center; margin-bottom: 1.4rem; }
+.eyebrow { font-size: .88rem; font-weight: 800; color: #553778; }
+h1 { max-width: 17ch; margin: .4rem auto; line-height: .96; font-size: clamp(2.35rem, 7vw, 5rem); letter-spacing: -.065em; }
+h1 em { display: block; color: #623d88; font-style: normal; }
+header a, .source a { color: #563580; font-weight: 700; }
+.crew { display: flex; justify-content: center; margin: .6rem auto; }
+.crew .hero-outfit { width: clamp(4.5rem, 16vw, 8rem); }
+.journey { max-width: 40rem; margin: auto; }
+.meter { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .8rem; font-size: .9rem; }
+progress { width: 100%; accent-color: #644090; }
+.route { list-style: none; display: grid; grid-template-columns: repeat(8, minmax(0,1fr)); gap: .3rem; padding: 0; margin: .7rem 0; }
+.route li { background: #ede6da; border: 2px solid transparent; text-align: center; border-radius: .65rem; padding-block: .3rem; font-size: clamp(.85rem, 3vw, 1.5rem); }
+.route li[aria-current] { border-color: #7750a4; background: #f2e6ff; }
+.route li.visited { background: #d9edbe; }
+.scene { padding: clamp(1rem, 3vw, 1.8rem); border: 2px solid #c8ba9f; border-radius: 1.4rem; background: #fffdf7; }
+.scene.jungle { border-color: #98ba78; background: #f4fbe9; }
+.scene.sea { border-color: #86b8bf; background: #edfafe; }
+.scene.space { border-color: #b69ad6; background: #f7eeff; }
+.scene-top { display: flex; align-items: center; gap: .7rem; }
+.scene-top .hero-outfit { width: clamp(4rem, 12vw, 6rem); flex: none; }
+.scene-top p { color: #5c4575; font-weight: 800; margin: 0; }
+h2 { font-size: clamp(1.5rem, 4vw, 2.3rem); line-height: 1.1; margin: .22rem 0; }
+button, .button { background: #553680; color: white; margin-top: .65rem; }
+.listen { width: auto; padding: .4rem .8rem; min-height: 2.75rem; }
+:deep(.secondary) { background: #fffdf8; color: #553680; border: 1px solid #b9a9cf; }
+.prompt { font-size: 1.2rem; font-weight: 800; }
+.answers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+.answers button { padding-inline: .25rem; font-size: 1.24rem; }
+.feedback { min-height: 1.5em; font-weight: 700; color: #38641e; }
+.source { font-size: .78rem; margin: .65rem 0 0; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>

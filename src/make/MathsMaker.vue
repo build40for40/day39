@@ -2,16 +2,23 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { mulberry32, seedFromString } from './random'
 import ToyboxMark from './ToyboxMark.vue'
+import { stops } from '../adventure/stops'
 import HeroOutfit from './HeroOutfit.vue'
 import MakerChoices from './MakerChoices.vue'
 import NumberStepper from './NumberStepper.vue'
 import NumberBlocks from './NumberBlocks.vue'
-import { createQuestion, decodeDesign, encodeDesign, heroes, loadDesign, makeQuestion, maths, objects, outfits, questionLimits, ranges, rewards, saveDesign, startingIngredients, worlds } from './design'
+import { createQuestion, decodeDesign, encodeDesign, heroes, loadDesign, makeQuestion, maths, objects, outfits, questionLimits, ranges, rewards, saveDesign, startingIngredients, worlds, type Design } from './design'
 
 const home = import.meta.env.BASE_URL
 const incoming = decodeDesign(window.location.hash)
 const viewingShared = ref(Boolean(incoming))
-const d = ref(incoming ?? loadDesign())
+const stop = stops[Number(new URLSearchParams(window.location.search).get('stop')) - 1]
+const draft = loadDesign()
+const d = ref<Design>(incoming ?? (stop ? {
+  ...draft, world: stop.world, hero: stop.hero, maths: stop.maths,
+  object: stop.world === 'space' ? 'stars' : stop.world === 'sea' ? 'shells' : 'apples',
+  name: '', questions: {},
+} : draft))
 watch(d, (design) => {
   if (!viewingShared.value) saveDesign(design)
 }, { deep: true })
@@ -180,7 +187,7 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="maker">
-    <p class="day-label">40 for 40 · Day 39</p>
+    <a class="day-label" :href="home">← The time adventure</a>
     <header class="mast">
       <h1><ToyboxMark /> Maths Toybox</h1>
       <p class="age-label">Made for 5-year-olds</p>
