@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import HeroOutfit from '../make/HeroOutfit.vue'
 import NumberBlocks from '../make/NumberBlocks.vue'
 import { makeQuestion } from '../make/design'
+import { playRobotStory } from './robotStory'
 import { badgesPerStop, stops, totalBadges } from './stops'
 
 const base = import.meta.env.BASE_URL
@@ -72,8 +73,26 @@ function continueStory() {
   focusHeading()
 }
 
+const storyVoice = ref<'idle' | 'loading' | 'playing' | 'done' | 'error'>('idle')
+let stopRobot: (() => void) | undefined
+
+function toggleRobot() {
+  if (storyVoice.value === 'loading' || storyVoice.value === 'playing') {
+    stopRobot?.()
+    storyVoice.value = 'idle'
+    return
+  }
+  if (speech) window.speechSynthesis.cancel()
+  storyVoice.value = 'loading'
+  stopRobot = playRobotStory((status) => { storyVoice.value = status })
+}
+
+onBeforeUnmount(() => stopRobot?.())
+
 function read() {
   if (!stop.value) return
+  stopRobot?.()
+  storyVoice.value = 'idle'
   window.speechSynthesis.cancel()
   const text = playing.value ? prompt.value : `${stop.value.fact} ${stop.value.story}`
   const line = new SpeechSynthesisUtterance(text)
@@ -88,11 +107,17 @@ function read() {
       <p class="eyebrow">Day 39 · Made for 5-year-olds</p>
       <h1>The History of the World <em>in 80 Numbers</em></h1>
       <p>Help Robot, Frog and Dragon fill their time map. Play their adventure, or make one of your own.</p>
-      <div class="crew" aria-label="Robot, Frog and Dragon">
-        <HeroOutfit world="space" hero="robot" />
+      <div class="crew">
+        <button class="robot-story" type="button" @click="toggleRobot">
+          <HeroOutfit world="space" hero="robot" />
+          <span>{{ storyVoice === 'loading' || storyVoice === 'playing' ? 'Stop the story' : 'Hear Robot’s dinosaur story' }}</span>
+        </button>
         <HeroOutfit world="jungle" hero="frog" />
         <HeroOutfit world="sea" hero="dragon" />
       </div>
+      <p class="story-status" role="status">
+        {{ storyVoice === 'loading' ? 'Robot is getting ready…' : storyVoice === 'playing' ? 'Robot is telling a story.' : storyVoice === 'error' ? 'Robot couldn’t play the story. Tap Robot to try again.' : '' }}
+      </p>
       <a :href="`${base}?maker=1`">Make my own game <span aria-hidden="true">↗</span></a>
     </header>
 
@@ -158,7 +183,11 @@ header { text-align: center; margin-bottom: 1.4rem; }
 h1 { max-width: 17ch; margin: .4rem auto; line-height: .96; font-size: clamp(2.35rem, 7vw, 5rem); letter-spacing: -.065em; }
 h1 em { display: block; color: #623d88; font-style: normal; }
 header a, .source a { color: #563580; font-weight: 700; }
-.crew { display: flex; justify-content: center; margin: .6rem auto; }
+.crew { display: flex; align-items: start; justify-content: center; margin: .6rem auto 0; }
+.crew .robot-story { display: grid; justify-items: center; width: auto; max-width: 11rem; padding: 0 .5rem .45rem; margin: 0; color: #563580; background: #f2e6ff; border: 2px solid #7750a4; font-size: .86rem; }
+.robot-story:hover { background: #e6d4f8; }
+.robot-story:focus-visible { outline: 3px solid #573487; outline-offset: 3px; }
+.story-status { min-height: 1.5em; margin: .3rem 0; font-size: .9rem; }
 .crew .hero-outfit { width: clamp(4.5rem, 16vw, 8rem); }
 .journey { max-width: 40rem; margin: auto; }
 .meter { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .8rem; font-size: .9rem; }
