@@ -19,10 +19,10 @@ export const stops: Stop[] = [
     source: 'https://www.nhm.ac.uk/discover/dino-directory/triceratops.html',
   },
   {
-    title: 'The stone toolbox', number: '3.3 million years ago',
-    fact: 'Some of the oldest stone tools we have found are about 3.3 million years old.',
+    title: 'The stone toolbox', number: 'About 1.76 million years ago',
+    fact: 'Early humans shaped stone hand axes as long ago as 1.76 million years.',
     world: 'jungle', hero: 'robot', maths: 'spot', icon: '🪨',
-    source: 'https://www.si.edu/stories/human-origins-facts',
+    source: 'https://humanorigins.si.edu/evidence/behavior/stone-tools/early-stone-age-tools',
   },
   {
     title: 'Messages in clay', number: 'About 5,000 years ago',
