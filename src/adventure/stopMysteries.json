@@ -1,0 +1,128 @@
+[
+  {
+    "question": "What was this stone for?",
+    "reveal": "A hand axe!",
+    "progress": "Stone flakes found",
+    "clues": [
+      "Robot spots an odd stone by the river. One side is smooth. The other looks as if someone took bites out of it. What was it for?",
+      "Look at the round side. It fits quite neatly in Robot’s palm.",
+      "The other end comes to a point. The point is too sharp to hold.",
+      "There are little chips on the ground. They match the stone’s colour.",
+      "A larger, round stone sits beside the chips. Could someone have tapped one stone with the other?",
+      "Robot follows a row of little dents. The chips came off one at a time.",
+      "Where the chips came away, they left a sharp edge.",
+      "There is no handle. The round end is the part you would hold.",
+      "The sharp edge could slice. The heavy part could help you chop.",
+      "Robot turns it over once more. Someone made this to do a job.",
+      "It’s a stone hand axe. Long ago, people chipped stone to make useful edges."
+    ]
+  },
+  {
+    "question": "What is Dragon’s clay trying to say?",
+    "reveal": "A record pressed into clay!",
+    "progress": "Clay marks found",
+    "clues": [
+      "Dragon has found a flat bit of clay covered in tiny dents. They made a pattern. Was somebody leaving a message?",
+      "The dents run in rows. Dragon follows one from end to end.",
+      "Some dents look like tiny wedges, wide at one end and narrow at the other.",
+      "Beside the clay lies a reed. Its tip is just the shape of a dent.",
+      "Dragon makes a mark in fresh clay. It looks like a little wedge too.",
+      "Some groups of marks are repeated. Dragon wonders if they stand for the same thing.",
+      "Imagine a store full of grain. How would you remember what went in?",
+      "You could press marks into clay to keep a count, even after the grain moved.",
+      "Dry clay can hold its marks for a very long time.",
+      "Dragon puts the clay down gently. These marks were made to be read.",
+      "It’s a clay tablet. People in ancient Mesopotamia pressed marks into clay to keep records."
+    ]
+  },
+  {
+    "question": "What are the builders making?",
+    "reveal": "A pyramid!",
+    "progress": "Building stones found",
+    "clues": [
+      "Robot finds a row of stone blocks in the sand. They are far too heavy for his toolbox. What are the builders making?",
+      "The blocks make one long straight edge. Robot walks along it.",
+      "At the end, the stones turn a corner. The base has four sides.",
+      "Another row sits on top of the first. This row is a little shorter.",
+      "The next row is shorter still. The blocks are climbing towards the middle.",
+      "From far away, one side looks like a great triangle.",
+      "As the rows grow, the sides lean in towards each other.",
+      "The builders will need fewer stones at the top than at the bottom.",
+      "Robot looks up. All four sides are heading towards the same little point.",
+      "The last stones go in. Can you picture the shape now?",
+      "It’s a pyramid. At Giza in Egypt, builders stacked huge stone blocks to make three great pyramids."
+    ]
+  },
+  {
+    "question": "How did Frog get two matching pages?",
+    "reveal": "A printing press!",
+    "progress": "Pieces of type found",
+    "clues": [
+      "Frog finds two pages with exactly the same marks. Even a tiny wonky letter matches. How did someone make them?",
+      "The marks are made with dark ink. Both pages have it in the same places.",
+      "A tray nearby holds small pieces of metal, each with a raised letter.",
+      "Some of the letters look backwards when Frog looks down at them.",
+      "The pieces can be moved about, like blocks that spell words.",
+      "Someone has lined the letters up and dabbed ink on their raised tops.",
+      "A clean sheet of paper fits right over those letters.",
+      "A wooden screw turns. It lowers a flat board over the paper.",
+      "The board presses down evenly. The ink moves from the letters to the sheet.",
+      "Lift the paper, add more ink, and put down a fresh sheet. What will happen?",
+      "It’s a printing press. The same metal letters can print the same page again and again."
+    ]
+  },
+  {
+    "question": "What will lift off the sand?",
+    "reveal": "The Wright Flyer!",
+    "progress": "Trail markers found",
+    "clues": [
+      "Dragon hears a buzz on a windy beach. Something made of wood and cloth is waiting on a rail. Will it move?",
+      "It has a wide cloth wing. Above that wing is another one.",
+      "The cloth stretches tight. The wind pushes against it.",
+      "There are no feathers. These wings were built by people.",
+      "Dragon spots two wooden propellers at the back.",
+      "A small engine makes the propellers spin.",
+      "The pilot lies flat to steer. The machine starts to move along the rail.",
+      "It goes faster. Sand rushes beneath the wings.",
+      "For a moment, the machine stops touching the ground.",
+      "Dragon watches and counts the seconds. It is really in the air.",
+      "It’s the Wright Flyer. In nineteen oh three, its first powered flight lasted twelve seconds."
+    ]
+  },
+  {
+    "question": "What will carry the crew to the Moon?",
+    "reveal": "The Saturn Five rocket!",
+    "progress": "Launch lights on",
+    "clues": [
+      "Robot looks up at a tall white machine. Three astronauts are climbing into a little room at the top. Where are they going?",
+      "The machine stands upright. Under it are enormous engines.",
+      "The crew has strapped in. Their little room is only one part of the machine.",
+      "Its tall body is made of sections stacked one above another.",
+      "The lowest section gives the big first push to get off the ground.",
+      "When that section is used up, it can fall away. The rest keeps going.",
+      "The crew has packed a separate craft for landing somewhere without runways.",
+      "Beyond the blue sky, the crew will travel through space.",
+      "Their goal is the bright round world we see at night.",
+      "The last launch light comes on. The engines are about to fire.",
+      "It’s the Saturn Five rocket. It lifted the Apollo Eleven crew off Earth on their way to the Moon."
+    ]
+  },
+  {
+    "question": "Who left the prints on the Moon?",
+    "reveal": "An astronaut!",
+    "progress": "Moon prints found",
+    "clues": [
+      "Frog sees a trail in the grey Moon dust. There are no trees and no wind. Who could have left these prints?",
+      "The marks come in pairs. A left foot, then a right foot.",
+      "One print has straight little lines across it, like the bottom of a boot.",
+      "The trail leads away from a ladder. The ladder hangs from a strange little ship.",
+      "Frog sees a flash of gold ahead. Something round is catching the sunlight.",
+      "A bulky white sleeve moves behind a rock.",
+      "A pack on the visitor’s back carries air to breathe.",
+      "The gold part is a visor. It helps shield the visitor’s eyes from the sun.",
+      "The visitor moves with a gentle bounce. On the Moon, a step feels lighter.",
+      "Two big boots land in the dust. Now Frog knows who made the trail.",
+      "An astronaut left those tracks. Twelve people walked on the Moon during the Apollo missions."
+    ]
+  }
+]
