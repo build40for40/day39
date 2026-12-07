@@ -116,3 +116,27 @@ input {
   font: inherit;
   font-size: 1.25rem;
 }
+
+.answers button.wrong:disabled {
+  opacity: 1;
+  border: 2px solid #ac3d49;
+  background: #ffe3e8;
+  color: #791d30;
+}
+
+.answers button.wrong span {
+  font-weight: 900;
+}
+
+p.wrong-feedback[role="status"] {
+  padding: .65rem .85rem;
+  border: 2px solid #ac3d49;
+  border-radius: .7rem;
+  background: #fff0f2;
+  color: #791d30;
+}
+
+.wrong-feedback strong {
+  display: block;
+  font-size: 1.22rem;
+}

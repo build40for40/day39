@@ -54,7 +54,7 @@ function answer(value: number) {
   if (correct.value || finishedStop.value) return
   if (value !== question.value.answer) {
     choices.value.push(value)
-    feedback.value = 'Look again. You can try another answer.'
+    feedback.value = 'Count the pieces again, then tap another answer.'
     return
   }
   correct.value = true
@@ -126,11 +126,14 @@ function read() {
           <p class="prompt">{{ prompt }}</p>
           <NumberBlocks :key="`${active}:${question.key}`" :kind="stop.maths" :range="range" :first="question.first" :second="question.second" :icon="stop.icon" />
           <div v-if="!correct" class="answers">
-            <button v-for="choice in question.choices" :key="choice" type="button" :disabled="choices.includes(choice)" @click="answer(choice)">
+            <button v-for="choice in question.choices" :key="choice" type="button" :disabled="choices.includes(choice)" :class="{ wrong: choices.includes(choice) }" @click="answer(choice)">
+              <span v-if="choices.includes(choice)" aria-hidden="true">✕</span>
               {{ stop.maths === 'compare' ? ['Top', 'Same', 'Bottom'][choice] : choice }}
             </button>
           </div>
-          <p class="feedback" role="status">{{ feedback }}</p>
+          <p class="feedback" :class="{ 'wrong-feedback': feedback && !correct }" role="status">
+            <strong v-if="feedback && !correct">Try again!</strong> {{ feedback }}
+          </p>
           <template v-if="correct">
             <a v-if="finishedStop" class="button secondary" :href="`${base}?maker=1&stop=${active + 1}`">Make my own {{ stop.title.toLowerCase() }} game</a>
             <button type="button" @click="continueStory">{{ finishedStop ? 'Keep travelling' : 'Next number' }}</button>

@@ -118,9 +118,9 @@ function pick(value: number) {
   if (correct.value || wrong.value.includes(value)) return
   if (value !== question.value.answer) {
     wrong.value.push(value)
-    feedback.value = d.value.maths === 'spot' ? 'Try again. Look for little groups you already know.'
-      : d.value.maths === 'compare' ? 'Try again. Match the blocks in each row.'
-      : 'Try again. Count the blocks one by one.'
+    feedback.value = d.value.maths === 'spot' ? 'Look for little groups you already know.'
+      : d.value.maths === 'compare' ? 'Match the blocks in each row.'
+      : 'Count the blocks one by one.'
     return
   }
   correct.value = true
@@ -272,9 +272,14 @@ onBeforeUnmount(() => {
           :icon="objects[d.object].icon"
         />
         <div class="answers">
-          <button v-for="value in question.choices" :key="value" type="button" :disabled="correct || wrong.includes(value)" :class="{ right: correct && value === question.answer }" @click="pick(value)">{{ answerLabel(value) }}</button>
+          <button v-for="value in question.choices" :key="value" type="button" :disabled="correct || wrong.includes(value)" :class="{ right: correct && value === question.answer, wrong: wrong.includes(value) }" @click="pick(value)">
+            <span v-if="wrong.includes(value)" aria-hidden="true">✕</span> {{ answerLabel(value) }}
+          </button>
         </div>
-        <p v-if="feedback" role="status" class="feedback"><span v-if="correct" class="celebration" aria-hidden="true">{{ rewards[d.reward].icon }}</span> {{ feedback }}</p>
+        <p role="status" :class="{ feedback, 'wrong-feedback': feedback && !correct }">
+          <span v-if="correct" class="celebration" aria-hidden="true">{{ rewards[d.reward].icon }}</span>
+          <strong v-else-if="feedback">Try again!</strong> {{ feedback }}
+        </p>
         <button v-if="correct" class="advance" type="button" @click="nextQuestion">{{ completed === total ? 'Finish' : 'Next question →' }}</button>
       </template>
       <template v-else>
