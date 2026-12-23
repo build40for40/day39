@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit && vite build",
+    "build": "vue-tsc --noEmit && vite build && cp dist/day39/index.html dist/index.html",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "deploy": "pnpm run build && pnpm wrangler deploy",
