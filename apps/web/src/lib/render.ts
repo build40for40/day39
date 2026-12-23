@@ -1,19 +1,18 @@
 // Quote cards and clips, drawn in the browser on a canvas. The layout is
-// Archivo Black in white on one of six background colours, the same
-// colour for a highlight's card and its clip.
+// Archivo Black in white on one of six background colours, the same colour for a highlight's card and its clip.
 import { buildCaptions, captionAt, MAX_CLIP_MS, MIN_CLIP_MS, PALETTE, type Word } from "@day39/core";
 
 const FONT = '"Archivo Black"';
 const UI_FONT = '"Archivo Variable"';
 
 /** Clips start a moment before the first word and end a moment after the last. */
-const LEAD_IN_MS = 250;
-const LEAD_OUT_MS = 400;
+export const LEAD_IN_MS = 250;
+export const LEAD_OUT_MS = 400;
 
 export const colourOf = (i: number) => PALETTE[i % PALETTE.length]!;
 export const canClip = (startMs: number, endMs: number) => endMs - startMs >= MIN_CLIP_MS && endMs - startMs <= MAX_CLIP_MS;
 
-async function fontsReady() {
+export async function fontsReady() {
   await Promise.all([document.fonts.load(`72px ${FONT}`), document.fonts.load(`36px ${UI_FONT}`), document.fonts.load(`700 36px ${UI_FONT}`)]);
 }
 
@@ -101,9 +100,13 @@ function recordingType(): { mimeType: string; ext: string } {
   return found;
 }
 
+/** Video: the picture, the sound and captions. Audiogram: a waveform, the sound and captions, from either kind of episode. */
+export type ClipLayout = "video" | "audiogram";
+
 export interface ClipInput {
   mediaUrl: string;
   kind: "audio" | "video";
+  layout: ClipLayout;
   startMs: number;
   endMs: number;
   /** The transcript's words, for the captions. */
@@ -129,7 +132,7 @@ export async function recordClip(input: ClipInput, onProgress: (fraction: number
   const { mimeType, ext } = recordingType();
   const from = Math.max(0, input.startMs - LEAD_IN_MS);
   const to = input.endMs + LEAD_OUT_MS;
-  const captions = buildCaptions(input.words.filter((w) => w.end > input.startMs && w.start < input.endMs));
+  const captions = clipCaptions(input);
 
   const el = document.createElement(input.kind === "video" ? "video" : "audio");
   el.preload = "auto";
@@ -192,12 +195,20 @@ export async function recordClip(input: ClipInput, onProgress: (fraction: number
   return { blob: new Blob(chunks, { type: mimeType.split(";")[0] }), ext };
 }
 
-function drawClipFrame(
+/** A clip's captions: four words at a time, from the words inside the highlight. */
+export const clipCaptions = (input: Pick<ClipInput, "words" | "startMs" | "endMs">) =>
+  buildCaptions(input.words.filter((w) => w.end > input.startMs && w.start < input.endMs));
+
+/**
+ * One frame of a clip, at 1080x1920. The editor's live preview draws with this too, so what you see is what records.
+ * Without an analyser (the preview before any sound has played) the waveform rests at a low, even height.
+ */
+export function drawClipFrame(
   ctx: CanvasRenderingContext2D,
-  input: ClipInput,
+  input: Omit<ClipInput, "mediaUrl">,
   el: HTMLMediaElement,
   caption: string,
-  analyser: AnalyserNode,
+  analyser: AnalyserNode | null,
   samples: Uint8Array<ArrayBuffer>,
   progress: number,
 ) {
@@ -214,7 +225,7 @@ function drawClipFrame(
   const headerEnd = paragraph(ctx, input.header, 80, 214, 920, 68, 2);
 
   let captionTop = 1320;
-  if (el instanceof HTMLVideoElement && el.videoWidth) {
+  if (input.layout === "video" && el instanceof HTMLVideoElement && el.videoWidth) {
     // The video full width, as it was shot, with the captions underneath.
     const h = Math.round((W * el.videoHeight) / el.videoWidth);
     const top = Math.max(headerEnd + 60, Math.round(900 - h / 2));
@@ -222,7 +233,8 @@ function drawClipFrame(
     captionTop = top + h + 70;
   } else {
     // An audiogram: a white waveform of the audio playing now.
-    analyser.getByteTimeDomainData(samples);
+    if (analyser) analyser.getByteTimeDomainData(samples);
+    else samples.fill(128);
     const bars = 56;
     const gap = 6;
     const barWidth = (920 - gap * (bars - 1)) / bars;
@@ -231,7 +243,7 @@ function drawClipFrame(
     for (let i = 0; i < bars; i++) {
       let peak = 0;
       for (let j = 0; j < step; j++) peak = Math.max(peak, Math.abs(samples[i * step + j]! - 128));
-      const height = Math.max(8, Math.sqrt(peak / 128) * 360);
+      const height = analyser ? Math.max(8, Math.sqrt(peak / 128) * 360) : 14 + 10 * Math.abs(Math.sin(i * 0.9));
       ctx.fillRect(80 + i * (barWidth + gap), 940 - height / 2, barWidth, height);
     }
   }

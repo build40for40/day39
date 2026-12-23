@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { api } from "../api.ts";
 import ChapterList from "../components/ChapterList.vue";
 import ExportPanel from "../components/ExportPanel.vue";
@@ -16,6 +16,28 @@ const editor = createEditor(props.id);
 const tab = ref<"highlights" | "chapters" | "transcript" | "export">("highlights");
 const renaming = ref<string | null>(null);
 const confirmDelete = ref(false);
+
+// The side panel: dragged wider or narrower by its edge, or hidden, and remembered.
+const SIDE_KEY = "day39.side";
+const sideWidth = ref(Number(localStorage.getItem(SIDE_KEY)) || 440);
+const sideOpen = ref(localStorage.getItem(`${SIDE_KEY}.open`) !== "0");
+const work = ref<HTMLElement | null>(null);
+watch(sideWidth, (w) => localStorage.setItem(SIDE_KEY, String(Math.round(w))));
+watch(sideOpen, (o) => localStorage.setItem(`${SIDE_KEY}.open`, o ? "1" : "0"));
+
+function resize(e: PointerEvent) {
+  const box = work.value?.getBoundingClientRect();
+  if (!box) return;
+  const handle = e.currentTarget as HTMLElement;
+  handle.setPointerCapture(e.pointerId);
+  const move = (m: PointerEvent) => (sideWidth.value = Math.min(Math.max(300, box.right - m.clientX), box.width * 0.62));
+  const end = () => {
+    handle.removeEventListener("pointermove", move);
+    handle.removeEventListener("pointerup", end);
+  };
+  handle.addEventListener("pointermove", move);
+  handle.addEventListener("pointerup", end);
+}
 
 onMounted(editor.start);
 onUnmounted(editor.stop);
@@ -47,6 +69,7 @@ async function remove() {
       <span class="muted small mono">{{ editor.durationMs.value ? time(editor.durationMs.value) : "" }}</span>
       <span class="spacer" />
       <template v-if="!confirmDelete">
+        <button v-if="playable && !sideOpen" class="small" @click="sideOpen = true">Show panel</button>
         <button class="quiet small" @click="renaming = episode.title">Rename</button>
         <button class="quiet small danger" @click="confirmDelete = true">Delete episode</button>
       </template>
@@ -66,18 +89,24 @@ async function remove() {
     <p v-else-if="episode.status === 'uploading'" class="notice">This upload didn't finish. Delete the episode and upload the file again.</p>
     <p v-if="editor.error.value" class="notice error">{{ editor.error.value }}</p>
 
-    <div v-if="playable" class="grid">
-      <div class="left">
+    <div v-if="playable" ref="work" class="work" :class="{ closed: !sideOpen }" :style="{ '--side': `${sideWidth}px` }">
+      <div class="main">
         <Player />
         <Timeline />
       </div>
-      <div class="right">
+      <div v-if="sideOpen" class="resizer" title="Drag to resize. Double-click to hide." @pointerdown.prevent="resize" @dblclick="sideOpen = false" />
+      <aside v-if="sideOpen" class="side panel">
         <nav class="tabs">
           <button v-for="t in ['highlights', 'chapters', 'transcript', 'export'] as const" :key="t" :class="{ on: tab === t }" @click="tab = t">
             {{ t[0]!.toUpperCase() + t.slice(1) }}
             <span v-if="t === 'highlights'" class="count">{{ editor.highlights.value.length }}</span>
           </button>
+          <span class="spacer" />
+          <button class="quiet hide" title="Hide the panel" aria-label="Hide the panel" @click="sideOpen = false">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
         </nav>
+        <div class="side-body">
         <div v-if="tab === 'highlights'" class="list">
           <p v-if="!editor.highlights.value.length" class="muted small">
             {{ working ? "Highlights appear here when they're found." : "No highlights. Make one on the timeline or from the transcript." }}
@@ -87,18 +116,23 @@ async function remove() {
         <ChapterList v-else-if="tab === 'chapters'" />
         <TranscriptView v-else-if="tab === 'transcript'" />
         <ExportPanel v-else />
-      </div>
+        </div>
+      </aside>
     </div>
   </div>
 </template>
 
 <style scoped>
 .page {
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: 24px 24px 60px;
-  display: grid;
-  gap: 14px;
+  height: calc(100vh - 56px);
+  padding: 14px 24px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.head {
+  flex: none;
 }
 
 .head h1 {
@@ -115,32 +149,72 @@ async function remove() {
 
 .notice {
   margin: 0;
+  flex: none;
 }
 
-.grid {
+.work {
+  flex: 1;
+  min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 22px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) 12px var(--side);
 }
 
-.left {
-  display: grid;
+.work.closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
   gap: 12px;
-  position: sticky;
-  top: 12px;
+  min-height: 0;
+  min-width: 0;
 }
 
-.right {
-  display: grid;
-  gap: 10px;
+.resizer {
+  cursor: col-resize;
+  position: relative;
+  touch-action: none;
+}
+
+.resizer::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 4px;
+  height: 44px;
+  border-radius: 2px;
+  background: var(--line-strong);
+  transition: background 0.15s;
+}
+
+.resizer:hover::after {
+  background: var(--accent);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   min-width: 0;
+  overflow: hidden;
+}
+
+.side-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
 }
 
 .tabs {
   display: flex;
+  align-items: center;
   gap: 2px;
+  padding: 0 6px;
   border-bottom: 1px solid var(--line);
+  flex: none;
 }
 
 .tabs button {
@@ -148,13 +222,25 @@ async function remove() {
   border-bottom: 2px solid transparent;
   border-radius: 0;
   background: none;
-  padding: 7px 10px;
+  padding: 12px 10px 10px;
   color: var(--muted);
 }
 
 .tabs button.on {
   color: var(--ink);
   border-bottom-color: var(--accent);
+}
+
+.tabs button.hide {
+  padding: 6px;
+  border-radius: 8px;
+  border-bottom: none;
+}
+
+.hide svg {
+  width: 16px;
+  height: 16px;
+  display: block;
 }
 
 .count {
@@ -169,12 +255,27 @@ async function remove() {
 }
 
 @media (max-width: 900px) {
-  .grid {
-    grid-template-columns: 1fr;
+  .page {
+    height: auto;
   }
 
-  .left {
-    position: static;
+  .work,
+  .work.closed {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .main :deep(.stage) {
+    flex: none;
+    aspect-ratio: 16 / 10;
+  }
+
+  .resizer {
+    display: none;
+  }
+
+  .side {
+    max-height: 80vh;
   }
 }
 </style>

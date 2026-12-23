@@ -1,70 +1,158 @@
 <script setup lang="ts">
+// Two levels, as in the studio's trimmer. The overview always shows the whole episode, with a window that can be dragged
+// to pan or stretched by its edges to zoom. The lane below shows that window: a ruler to scrub on, chapters, words when
+// there's room, and the highlights. It opens showing the whole episode.
 import type { Highlight } from "@day39/core";
-import { computed, onUnmounted, ref, watch } from "vue";
-import { useEditor } from "../lib/editor.ts";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { MIN_RANGE_MS, useEditor } from "../lib/editor.ts";
 import { seconds, time } from "../lib/format.ts";
 import { colourOf } from "../lib/render.ts";
 
 const editor = useEditor();
-const ZOOMS = [20_000, 45_000, 120_000];
-const zoom = ref(ZOOMS[1]!);
-const windowStart = ref(0);
 const lane = ref<HTMLElement | null>(null);
 const overview = ref<HTMLElement | null>(null);
 
+/** The narrowest the lane zooms to. */
+const MIN_SPAN = 2000;
+/** An edge within this many pixels of a word's start or end snaps to it. */
+const SNAP_PX = 8;
+
 const duration = computed(() => Math.max(editor.durationMs.value, 1));
+const viewStart = ref(0);
+const viewSpan = ref(0);
+const span = computed(() => (viewSpan.value > 0 ? Math.min(viewSpan.value, duration.value) : duration.value));
+const viewEnd = computed(() => viewStart.value + span.value);
+const zoomed = computed(() => span.value < duration.value - 1);
+
+const clampStart = (ms: number, s = span.value) => Math.min(Math.max(0, ms), Math.max(0, duration.value - s));
+function setView(start: number, s: number) {
+  const next = Math.min(Math.max(MIN_SPAN, s), duration.value);
+  viewSpan.value = next;
+  viewStart.value = clampStart(start, next);
+}
+
 const pct = (ms: number) => `${(ms / duration.value) * 100}%`;
-const wpct = (ms: number) => `${((ms - windowStart.value) / zoom.value) * 100}%`;
-const wwidth = (from: number, to: number) => `${((to - from) / zoom.value) * 100}%`;
-const windowEnd = computed(() => windowStart.value + zoom.value);
-const clampStart = (ms: number) => Math.min(Math.max(0, ms), Math.max(0, duration.value - zoom.value));
+const vx = (ms: number) => `${((ms - viewStart.value) / span.value) * 100}%`;
+const vw = (from: number, to: number) => `${((to - from) / span.value) * 100}%`;
 
-/** A highlight being retimed: its edges move here until the drag ends and the change is saved. */
-const draft = ref<{ id: string; startMs: number; endMs: number } | null>(null);
-/** A stretch being dragged out on empty lane. */
-const sweep = ref<{ from: number; to: number } | null>(null);
-
-const laneWidth = ref(600);
+const laneWidth = ref(800);
 const resize = new ResizeObserver(([entry]) => entry && (laneWidth.value = entry.contentRect.width));
 watch(lane, (el, old) => {
   if (old) resize.unobserve(old);
   if (el) resize.observe(el);
 });
-onUnmounted(() => resize.disconnect());
+const pxPerMs = computed(() => laneWidth.value / span.value);
 
-/** The words in the window that fit without overlapping: at wide zooms, only some of them. */
+/** A highlight or the new stretch being retimed: its edges move here until the drag ends. */
+const draft = ref<{ id: string | null; startMs: number; endMs: number } | null>(null);
+/** A stretch being dragged out on empty lane. */
+const sweep = ref<{ from: number; to: number } | null>(null);
+const scrubbing = ref(false);
+
+// The ruler's ticks: the smallest step that leaves room for a label.
+const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600].map((s) => s * 1000);
+const ticks = computed(() => {
+  const step = STEPS.find((s) => s * pxPerMs.value >= 72) ?? STEPS.at(-1)!;
+  const out: number[] = [];
+  for (let t = Math.ceil(viewStart.value / step) * step; t <= viewEnd.value; t += step) out.push(t);
+  return out;
+});
+
+/** The words in view that fit without overlapping: when zoomed out, only some of them, or none. */
 const visibleWords = computed(() => {
   const shown: { text: string; start: number }[] = [];
+  if (pxPerMs.value * 1000 < 18) return shown;
   let free = -Infinity;
   for (const w of editor.words.value) {
-    if (w.end <= windowStart.value) continue;
-    if (w.start >= windowEnd.value) break;
-    const x = ((w.start - windowStart.value) / zoom.value) * laneWidth.value;
+    if (w.end <= viewStart.value) continue;
+    if (w.start >= viewEnd.value) break;
+    const x = (w.start - viewStart.value) * pxPerMs.value;
     if (x < free) continue;
     shown.push(w);
     free = x + w.text.length * 6.2 + 6;
   }
   return shown;
 });
-const visibleHighlights = computed(() => editor.highlights.value.filter((h) => h.endMs > windowStart.value && h.startMs < windowEnd.value));
+const inView = (a: number, b: number) => b > viewStart.value && a < viewEnd.value;
+const visibleHighlights = computed(() => editor.highlights.value.filter((h) => inView(h.startMs, h.endMs)));
+const visibleChapters = computed(() => editor.chapters.value.filter((c) => inView(c.startMs, c.endMs)));
 
-// The zoomed lane follows the selected highlight, and otherwise pages along with the playhead.
+// Opening the whole episode once its length is known.
+watch(duration, () => viewSpan.value === 0 || setView(viewStart.value, viewSpan.value));
+
+// The lane keeps the playhead in view while it plays, and brings a highlight into view when it's chosen.
+watch(editor.currentMs, (ms) => {
+  if (draft.value || sweep.value || scrubbing.value || !zoomed.value) return;
+  if (ms < viewStart.value || ms > viewEnd.value) viewStart.value = clampStart(ms - span.value * 0.1);
+});
 watch(
   () => editor.selected.value?.id,
   () => {
     const h = editor.selected.value;
-    if (h) windowStart.value = clampStart((h.startMs + h.endMs) / 2 - zoom.value / 2);
+    if (!h || (h.startMs >= viewStart.value && h.endMs <= viewEnd.value)) return;
+    const s = Math.max(span.value, h.endMs - h.startMs + 2000);
+    setView((h.startMs + h.endMs) / 2 - s / 2, s);
   },
 );
-watch(editor.currentMs, (ms) => {
-  if (draft.value || sweep.value) return;
-  if (ms < windowStart.value || ms > windowEnd.value) windowStart.value = clampStart(ms - zoom.value * 0.1);
-});
-watch(zoom, (z, old) => (windowStart.value = clampStart(windowStart.value + old / 2 - z / 2)));
 
-function nearest(ms: number, edge: "start" | "end"): number {
+// Zooming by button or key centres on the playhead, as the trimmer does.
+function zoomBy(factor: number) {
+  const s = span.value * factor;
+  const at = editor.currentMs.value;
+  const anchor = at >= viewStart.value && at <= viewEnd.value ? at : viewStart.value + span.value / 2;
+  const frac = (anchor - viewStart.value) / span.value;
+  setView(anchor - frac * s, s);
+}
+const fit = () => setView(0, duration.value);
+function zoomToRange() {
+  const r = editor.range.value;
+  if (!r) return;
+  setView(r.startMs - 1000, r.endMs - r.startMs + 2000);
+}
+
+function onKey(e: KeyboardEvent) {
+  const t = e.target as HTMLElement;
+  if (e.metaKey || e.ctrlKey || e.altKey || t.closest("input, textarea, select, [contenteditable]")) return;
+  if (e.code === "Equal") e.shiftKey ? zoomToRange() : zoomBy(0.5);
+  else if (e.code === "Minus") zoomBy(2);
+  else if (e.code === "Digit0") fit();
+  else return;
+  e.preventDefault();
+}
+onMounted(() => addEventListener("keydown", onKey));
+onUnmounted(() => {
+  removeEventListener("keydown", onKey);
+  resize.disconnect();
+});
+
+/** Ctrl or ⌘ with the wheel, or a pinch, zooms round the pointer. Otherwise the wheel pans. */
+function onWheel(e: WheelEvent) {
+  const el = lane.value;
+  if (!el) return;
+  e.preventDefault();
+  if (e.ctrlKey || e.metaKey) {
+    const r = el.getBoundingClientRect();
+    const frac = (e.clientX - r.left) / r.width;
+    const anchor = viewStart.value + frac * span.value;
+    const s = span.value * Math.exp(e.deltaY * 0.01);
+    setView(anchor - frac * s, s);
+    return;
+  }
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  viewStart.value = clampStart(viewStart.value + d / pxPerMs.value);
+}
+
+const laneMs = (e: PointerEvent) => {
+  const r = lane.value!.getBoundingClientRect();
+  return viewStart.value + ((e.clientX - r.left) / r.width) * span.value;
+};
+
+/** Snaps to the nearest word edge when one is close on screen, otherwise to the nearest frame. */
+function snap(ms: number, edge: "start" | "end"): number {
   const words = editor.words.value;
-  if (!words.length) return Math.round(ms);
+  const f = editor.frameMs.value;
+  const free = Math.round(Math.round(ms / f) * f);
+  if (!words.length) return free;
   let lo = 0;
   let hi = words.length - 1;
   while (lo < hi) {
@@ -72,84 +160,128 @@ function nearest(ms: number, edge: "start" | "end"): number {
     if (words[mid]![edge] < ms) lo = mid + 1;
     else hi = mid;
   }
-  const a = words[Math.max(0, lo - 1)]![edge];
-  const b = words[lo]![edge];
-  return Math.abs(a - ms) <= Math.abs(b - ms) ? a : b;
+  const candidates = [words[Math.max(0, lo - 1)]![edge], words[lo]![edge]];
+  const best = candidates.reduce((a, b) => (Math.abs(a - ms) <= Math.abs(b - ms) ? a : b));
+  return Math.abs(best - ms) * pxPerMs.value <= SNAP_PX ? best : free;
 }
 
-function msAt(e: PointerEvent, el: HTMLElement, from: number, span: number) {
-  const r = el.getBoundingClientRect();
-  return from + ((e.clientX - r.left) / r.width) * span;
-}
-
-function overviewDown(e: PointerEvent) {
-  if (!overview.value) return;
-  editor.seek(Math.max(0, msAt(e, overview.value, 0, duration.value)));
-}
-
-function dragEdge(e: PointerEvent, h: Highlight, edge: "start" | "end") {
-  e.stopPropagation();
+/** Starts a drag on the lane: `move` gets the time under the pointer, `done` runs when it's let go. */
+function drag(e: PointerEvent, move: (ms: number) => void, done: () => void) {
   const el = lane.value!;
   el.setPointerCapture(e.pointerId);
-  draft.value = { id: h.id, startMs: h.startMs, endMs: h.endMs };
-  const move = (ev: PointerEvent) => {
-    if (!draft.value) return;
-    const ms = nearest(msAt(ev, el, windowStart.value, zoom.value), edge);
-    if (edge === "start") draft.value.startMs = Math.min(ms, draft.value.endMs - 500);
-    else draft.value.endMs = Math.max(ms, draft.value.startMs + 500);
+  const onMove = (ev: PointerEvent) => move(laneMs(ev));
+  const onUp = () => {
+    el.removeEventListener("pointermove", onMove);
+    el.removeEventListener("pointercancel", onUp);
+    done();
   };
-  const up = async () => {
-    el.removeEventListener("pointermove", move);
-    const d = draft.value;
-    if (d && (d.startMs !== h.startMs || d.endMs !== h.endMs)) await editor.editHighlight(h, { startMs: d.startMs, endMs: d.endMs });
-    draft.value = null;
-  };
-  el.addEventListener("pointermove", move);
-  el.addEventListener("pointerup", up, { once: true });
+  el.addEventListener("pointermove", onMove);
+  el.addEventListener("pointerup", onUp, { once: true });
+  el.addEventListener("pointercancel", onUp, { once: true });
+}
+
+function dragEdge(e: PointerEvent, item: { id: string | null; startMs: number; endMs: number }, edge: "start" | "end") {
+  e.stopPropagation();
+  draft.value = { id: item.id, startMs: item.startMs, endMs: item.endMs };
+  drag(
+    e,
+    (at) => {
+      const d = draft.value;
+      if (!d) return;
+      const ms = Math.min(Math.max(0, snap(at, edge)), duration.value);
+      if (edge === "start") d.startMs = Math.min(ms, d.endMs - MIN_RANGE_MS);
+      else d.endMs = Math.max(ms, d.startMs + MIN_RANGE_MS);
+      editor.seek(edge === "start" ? d.startMs : d.endMs);
+    },
+    async () => {
+      const d = draft.value;
+      draft.value = null;
+      if (!d || (d.startMs === item.startMs && d.endMs === item.endMs)) return;
+      const h = d.id ? editor.highlights.value.find((x) => x.id === d.id) : null;
+      if (h) await editor.editHighlight(h, { startMs: d.startMs, endMs: d.endMs });
+      else editor.pending.value = { startMs: d.startMs, endMs: d.endMs };
+    },
+  );
 }
 
 function laneDown(e: PointerEvent) {
-  const el = lane.value!;
-  el.setPointerCapture(e.pointerId);
-  const from = msAt(e, el, windowStart.value, zoom.value);
+  const from = laneMs(e);
   sweep.value = { from, to: from };
-  const move = (ev: PointerEvent) => sweep.value && (sweep.value.to = msAt(ev, el, windowStart.value, zoom.value));
-  const up = () => {
-    el.removeEventListener("pointermove", move);
-    const s = sweep.value;
-    sweep.value = null;
-    if (!s) return;
-    const [a, b] = s.from < s.to ? [s.from, s.to] : [s.to, s.from];
-    if (b - a < 600) {
-      editor.select(null);
-      editor.seek(Math.max(0, a));
-      return;
-    }
-    const startMs = nearest(a, "start");
-    const endMs = Math.max(nearest(b, "end"), startMs + 500);
-    editor.selectedId.value = null;
-    editor.pending.value = { startMs, endMs };
+  drag(
+    e,
+    (at) => sweep.value && (sweep.value.to = at),
+    () => {
+      const s = sweep.value;
+      sweep.value = null;
+      if (!s) return;
+      const [a, b] = s.from < s.to ? [s.from, s.to] : [s.to, s.from];
+      if ((b - a) * pxPerMs.value < 6) {
+        editor.select(null);
+        editor.seek(Math.max(0, a));
+        return;
+      }
+      const startMs = Math.max(0, snap(a, "start"));
+      const endMs = Math.max(snap(b, "end"), startMs + MIN_RANGE_MS);
+      editor.selectedId.value = null;
+      editor.pending.value = { startMs, endMs };
+    },
+  );
+}
+
+/** The ruler scrubs: press and drag to move the playhead. */
+function rulerDown(e: PointerEvent) {
+  e.stopPropagation();
+  scrubbing.value = true;
+  editor.seek(Math.max(0, laneMs(e)));
+  drag(
+    e,
+    (at) => editor.seek(Math.min(Math.max(0, at), duration.value)),
+    () => (scrubbing.value = false),
+  );
+}
+
+/** The overview: drag the window to pan, its edges to zoom, or press anywhere else to jump there. */
+function overviewDown(e: PointerEvent, part: "track" | "window" | "left" | "right") {
+  e.stopPropagation();
+  const el = overview.value!;
+  const r = el.getBoundingClientRect();
+  const at = (ev: PointerEvent) => ((ev.clientX - r.left) / r.width) * duration.value;
+  if (part === "track") {
+    editor.seek(Math.max(0, at(e)));
+    if (zoomed.value) viewStart.value = clampStart(at(e) - span.value / 2);
+    return;
+  }
+  el.setPointerCapture(e.pointerId);
+  const grab = at(e);
+  const start0 = viewStart.value;
+  const end0 = viewEnd.value;
+  const move = (ev: PointerEvent) => {
+    const d = at(ev) - grab;
+    if (part === "window") viewStart.value = clampStart(start0 + d);
+    else if (part === "left") setView(Math.min(start0 + d, end0 - MIN_SPAN), end0 - Math.min(start0 + d, end0 - MIN_SPAN));
+    else setView(start0, Math.max(end0 + d, start0 + MIN_SPAN) - start0);
   };
+  const up = () => el.removeEventListener("pointermove", move);
   el.addEventListener("pointermove", move);
   el.addEventListener("pointerup", up, { once: true });
 }
 
-const span = (h: Highlight) => (draft.value?.id === h.id ? draft.value : h);
+const shown = (h: Highlight) => (draft.value?.id === h.id ? draft.value : h);
+const pending = editor.pending;
+const pendingShown = computed(() => (draft.value && draft.value.id === null ? draft.value : pending.value));
 
 function addAtPlayhead() {
   // From the start of the sentence under the playhead, for about 15 seconds, snapped to words.
-  const startMs = nearest(editor.currentMs.value, "start");
+  const startMs = snap(editor.currentMs.value, "start");
   editor.select(null);
-  editor.pending.value = { startMs, endMs: nearest(startMs + 15_000, "end") };
-  windowStart.value = clampStart(startMs - zoom.value * 0.2);
+  editor.pending.value = { startMs, endMs: Math.min(snap(startMs + 15_000, "end"), duration.value) };
+  if (zoomed.value) viewStart.value = clampStart(startMs - span.value * 0.2);
 }
-
-const pending = editor.pending;
 </script>
 
 <template>
   <div class="timeline">
-    <div ref="overview" class="overview" @pointerdown="overviewDown">
+    <div ref="overview" class="overview" @pointerdown="overviewDown($event, 'track')">
       <div class="chapters">
         <div
           v-for="(c, i) in editor.chapters.value"
@@ -158,9 +290,7 @@ const pending = editor.pending;
           :class="{ odd: i % 2 }"
           :style="{ left: pct(c.startMs), width: pct(c.endMs - c.startMs) }"
           :title="`${time(c.startMs)} ${c.title}`"
-        >
-          <span>{{ c.title }}</span>
-        </div>
+        />
       </div>
       <div class="marks">
         <div
@@ -170,46 +300,69 @@ const pending = editor.pending;
           :class="{ selected: h.id === editor.selectedId.value }"
           :style="{ left: pct(h.startMs), width: `max(3px, ${pct(h.endMs - h.startMs)})`, background: colourOf(h.colour) }"
           :title="h.text"
-          @pointerdown.stop="editor.play(h)"
         />
       </div>
-      <div class="window" :style="{ left: pct(windowStart), width: pct(zoom) }" />
+      <div v-if="zoomed" class="window" :style="{ left: pct(viewStart), width: pct(span) }" @pointerdown="overviewDown($event, 'window')">
+        <span class="grip left" title="Drag to zoom" @pointerdown="overviewDown($event, 'left')" />
+        <span class="grip right" title="Drag to zoom" @pointerdown="overviewDown($event, 'right')" />
+      </div>
       <div class="playhead" :style="{ left: pct(editor.currentMs.value) }" />
     </div>
 
     <div class="zoom-bar row small">
-      <button class="quiet" :disabled="windowStart <= 0" title="Earlier" @click="windowStart = clampStart(windowStart - zoom / 2)">‹</button>
-      <span class="mono muted">{{ time(windowStart) }} – {{ time(windowEnd) }}</span>
-      <button class="quiet" :disabled="windowEnd >= duration" title="Later" @click="windowStart = clampStart(windowStart + zoom / 2)">›</button>
+      <span class="mono muted">{{ time(viewStart) }} – {{ time(viewEnd) }}</span>
       <span class="spacer" />
-      <span class="muted">Zoom</span>
-      <button v-for="z in ZOOMS" :key="z" class="quiet" :class="{ on: zoom === z }" @click="zoom = z">{{ z / 1000 }}s</button>
+      <div class="zoom">
+        <button class="quiet" title="Zoom out (−)" :disabled="!zoomed" @click="zoomBy(2)">−</button>
+        <button class="quiet" title="Zoom in (=)" :disabled="span <= MIN_SPAN" @click="zoomBy(0.5)">+</button>
+        <button class="quiet" title="The whole episode (0)" :disabled="!zoomed" @click="fit">Whole episode</button>
+        <button class="quiet" title="Zoom to the selection (Shift+=)" :disabled="!editor.range.value" @click="zoomToRange">Selection</button>
+      </div>
       <button class="small" @click="addAtPlayhead">New highlight at playhead</button>
     </div>
 
-    <div ref="lane" class="lane" @pointerdown="laneDown">
-      <span v-for="(w, i) in visibleWords" :key="i" class="word" :style="{ left: wpct(w.start) }">{{ w.text }}</span>
+    <div ref="lane" class="lane" @pointerdown="laneDown" @wheel="onWheel">
+      <div class="ruler" @pointerdown="rulerDown">
+        <span v-for="t in ticks" :key="t" class="tick" :style="{ left: vx(t) }">{{ time(t) }}</span>
+      </div>
+      <div class="lane-chapters">
+        <div
+          v-for="(c, i) in visibleChapters"
+          :key="c.id"
+          class="lane-chapter"
+          :class="{ odd: i % 2 }"
+          :style="{ left: vx(Math.max(c.startMs, viewStart)), width: vw(Math.max(c.startMs, viewStart), Math.min(c.endMs, viewEnd)) }"
+        >
+          <span>{{ c.title }}</span>
+        </div>
+      </div>
+      <span v-for="(w, i) in visibleWords" :key="i" class="word" :style="{ left: vx(w.start) }">{{ w.text }}</span>
       <div
         v-for="h in visibleHighlights"
         :key="h.id"
         class="span"
         :class="{ selected: h.id === editor.selectedId.value }"
-        :style="{ left: wpct(span(h).startMs), width: wwidth(span(h).startMs, span(h).endMs), '--c': colourOf(h.colour) }"
+        :style="{ left: vx(shown(h).startMs), width: vw(shown(h).startMs, shown(h).endMs), '--c': colourOf(h.colour) }"
+        :title="h.text"
         @pointerdown.stop="editor.select(h.id)"
       >
         <template v-if="h.id === editor.selectedId.value">
-          <span class="handle start" title="Drag to change the start" @pointerdown="dragEdge($event, h, 'start')" />
-          <span class="handle end" title="Drag to change the end" @pointerdown="dragEdge($event, h, 'end')" />
-          <span class="len small mono">{{ seconds(span(h).endMs - span(h).startMs) }}</span>
+          <span class="handle start" title="Drag to change the in point" @pointerdown="dragEdge($event, h, 'start')" />
+          <span class="handle end" title="Drag to change the out point" @pointerdown="dragEdge($event, h, 'end')" />
+          <span class="len small mono">{{ seconds(shown(h).endMs - shown(h).startMs) }}</span>
         </template>
       </div>
-      <div v-if="pending" class="span pending" :style="{ left: wpct(pending.startMs), width: wwidth(pending.startMs, pending.endMs) }" />
+      <div v-if="pendingShown" class="span pending" :style="{ left: vx(pendingShown.startMs), width: vw(pendingShown.startMs, pendingShown.endMs) }" @pointerdown.stop>
+        <span class="handle start" title="Drag to change the in point" @pointerdown="dragEdge($event, { id: null, ...pendingShown }, 'start')" />
+        <span class="handle end" title="Drag to change the out point" @pointerdown="dragEdge($event, { id: null, ...pendingShown }, 'end')" />
+        <span class="len small mono">{{ seconds(pendingShown.endMs - pendingShown.startMs) }}</span>
+      </div>
       <div
         v-if="sweep"
         class="span pending"
-        :style="{ left: wpct(Math.min(sweep.from, sweep.to)), width: wwidth(Math.min(sweep.from, sweep.to), Math.max(sweep.from, sweep.to)) }"
+        :style="{ left: vx(Math.min(sweep.from, sweep.to)), width: vw(Math.min(sweep.from, sweep.to), Math.max(sweep.from, sweep.to)) }"
       />
-      <div class="playhead" :style="{ left: wpct(editor.currentMs.value) }" />
+      <div class="playhead lollipop" :style="{ left: vx(editor.currentMs.value) }" />
     </div>
 
     <div v-if="pending" class="pending-bar row small">
@@ -219,7 +372,9 @@ const pending = editor.pending;
       <button class="quiet" @click="pending = null">Cancel</button>
       <button class="primary" @click="editor.addHighlight(pending.startMs, pending.endMs)">Make highlight</button>
     </div>
-    <p v-else class="hint small muted">Drag across the lane to pick a new highlight. Select one to drag its edges, which snap to words.</p>
+    <p v-else class="hint small muted">
+      Drag across the lane for a new highlight, or set in and out with I and O. Scrub on the ruler. ⌘ or Ctrl with the wheel zooms, the wheel pans.
+    </p>
   </div>
 </template>
 
@@ -228,16 +383,18 @@ const pending = editor.pending;
   display: grid;
   gap: 6px;
   user-select: none;
+  flex: none;
 }
 
 .overview {
   position: relative;
-  height: 54px;
-  border-radius: 6px;
+  height: 30px;
+  border-radius: 8px;
   background: var(--panel);
   border: 1px solid var(--line);
   overflow: hidden;
   cursor: pointer;
+  touch-action: none;
 }
 
 .chapters,
@@ -249,35 +406,24 @@ const pending = editor.pending;
 
 .chapters {
   top: 0;
-  height: 26px;
+  bottom: 0;
 }
 
 .chapter {
   position: absolute;
   top: 0;
   bottom: 0;
-  background: rgba(242, 240, 234, 0.06);
+  background: rgba(242, 240, 234, 0.04);
   border-right: 1px solid var(--bg);
-  overflow: hidden;
 }
 
 .chapter.odd {
-  background: rgba(242, 240, 234, 0.1);
-}
-
-.chapter span {
-  display: block;
-  padding: 5px 6px;
-  font-size: 11px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--muted);
+  background: rgba(242, 240, 234, 0.08);
 }
 
 .marks {
-  top: 32px;
-  height: 16px;
+  top: 9px;
+  height: 12px;
 }
 
 .mark {
@@ -285,7 +431,7 @@ const pending = editor.pending;
   top: 0;
   bottom: 0;
   border-radius: 2px;
-  opacity: 0.85;
+  opacity: 0.9;
 }
 
 .mark.selected {
@@ -298,10 +444,30 @@ const pending = editor.pending;
   position: absolute;
   top: 0;
   bottom: 0;
-  background: rgba(242, 240, 234, 0.05);
-  border-left: 1px solid rgba(242, 240, 234, 0.35);
-  border-right: 1px solid rgba(242, 240, 234, 0.35);
-  pointer-events: none;
+  background: rgba(242, 240, 234, 0.08);
+  border: 1.5px solid rgba(242, 240, 234, 0.6);
+  border-radius: 6px;
+  cursor: grab;
+}
+
+.window:active {
+  cursor: grabbing;
+}
+
+.grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  cursor: ew-resize;
+}
+
+.grip.left {
+  left: -5px;
+}
+
+.grip.right {
+  right: -5px;
 }
 
 .playhead {
@@ -310,23 +476,41 @@ const pending = editor.pending;
   bottom: 0;
   width: 2px;
   margin-left: -1px;
-  background: var(--danger);
+  background: var(--accent);
   pointer-events: none;
 }
 
-.zoom-bar {
-  gap: 4px;
+.lollipop::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 0 0 6px 6px;
+  background: var(--accent);
 }
 
-.zoom-bar .on {
-  color: var(--ink);
-  background: var(--soft);
+.zoom-bar {
+  gap: 8px;
+}
+
+.zoom {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+}
+
+.zoom button {
+  padding: 3px 10px;
 }
 
 .lane {
   position: relative;
-  height: 76px;
-  border-radius: 6px;
+  height: 112px;
+  border-radius: 8px;
   background: var(--panel);
   border: 1px solid var(--line);
   overflow: hidden;
@@ -334,9 +518,65 @@ const pending = editor.pending;
   touch-action: none;
 }
 
+.ruler {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 22px;
+  border-bottom: 1px solid var(--line);
+  cursor: ew-resize;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding: 4px 0 0 5px;
+  border-left: 1px solid var(--line-strong);
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--faint);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.lane-chapters {
+  position: absolute;
+  top: 24px;
+  left: 0;
+  right: 0;
+  height: 18px;
+  pointer-events: none;
+}
+
+.lane-chapter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--line-strong);
+  background: rgba(242, 240, 234, 0.04);
+  overflow: hidden;
+}
+
+.lane-chapter.odd {
+  background: rgba(242, 240, 234, 0.07);
+}
+
+.lane-chapter span {
+  display: block;
+  padding: 2px 6px;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+
 .word {
   position: absolute;
-  top: 8px;
+  top: 46px;
   font-size: 11px;
   color: var(--faint);
   white-space: nowrap;
@@ -345,9 +585,9 @@ const pending = editor.pending;
 
 .span {
   position: absolute;
-  top: 28px;
+  top: 64px;
   bottom: 8px;
-  border-radius: 4px;
+  border-radius: 5px;
   background: color-mix(in srgb, var(--c) 62%, var(--panel));
   border: 1px solid color-mix(in srgb, var(--c) 70%, transparent);
   cursor: pointer;
@@ -362,39 +602,44 @@ const pending = editor.pending;
   --c: #f2f0ea;
   background: repeating-linear-gradient(-45deg, rgba(242, 240, 234, 0.06) 0 6px, rgba(242, 240, 234, 0.14) 6px 12px);
   border: 1px dashed var(--ink);
-  pointer-events: none;
+  cursor: default;
 }
 
 .handle {
   position: absolute;
-  top: -2px;
-  bottom: -2px;
-  width: 12px;
+  top: -3px;
+  bottom: -3px;
+  width: 10px;
   cursor: ew-resize;
   background: var(--c);
 }
 
+.span.pending .handle {
+  background: var(--ink);
+}
+
 .handle.start {
-  left: -6px;
+  left: -5px;
   border-radius: 4px 0 0 4px;
 }
 
 .handle.end {
-  right: -6px;
+  right: -5px;
   border-radius: 0 4px 4px 0;
 }
 
 .len {
   position: absolute;
   right: 10px;
-  bottom: 2px;
+  bottom: 3px;
   color: var(--ink);
+  pointer-events: none;
 }
 
 .pending-bar {
   padding: 6px 8px;
   background: var(--soft);
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
 .hint {

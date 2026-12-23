@@ -3,7 +3,7 @@ import type { Highlight } from "@day39/core";
 import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import { useEditor } from "../lib/editor.ts";
 import { seconds, slug, time } from "../lib/format.ts";
-import { canClip, colourOf } from "../lib/render.ts";
+import { canClip, colourOf, type ClipLayout } from "../lib/render.ts";
 import { download, shareFile } from "../lib/share.ts";
 
 const props = defineProps<{ h: Highlight; index: number }>();
@@ -17,8 +17,17 @@ const preview = ref<string | null>(null);
 const note = ref("");
 const box = ref<HTMLTextAreaElement | null>(null);
 
-const progress = computed(() => editor.rendering.get(props.h.id));
-const clipReady = computed(() => editor.hasFreshClip(props.h));
+const progress = (layout: ClipLayout) => editor.rendering.get(`${props.h.id}|${layout}`);
+const clipReady = (layout: ClipLayout) => editor.hasFreshClip(props.h, layout);
+/** A video episode can make both layouts; an audio one only the audiogram. */
+const layouts = computed<{ id: ClipLayout; label: string }[]>(() =>
+  editor.episode.value?.mediaKind === "video"
+    ? [
+        { id: "video", label: "Video" },
+        { id: "audiogram", label: "Audiogram" },
+      ]
+    : [{ id: "audiogram", label: "Audiogram" }],
+);
 const clippable = computed(() => canClip(props.h.startMs, props.h.endMs));
 const name = computed(() => `${slug(editor.episode.value?.title ?? "episode")}-${String(props.index + 1).padStart(2, "0")}`);
 const caption = computed(() => `“${props.h.text}”\n\n${editor.credit(props.h)}`);
@@ -53,18 +62,18 @@ async function getCard() {
   return { blob: await editor.card(props.h), file: `${name.value}-card.png` };
 }
 
-async function getClip() {
-  const clip = await editor.clip(props.h);
-  return clip ? { blob: clip.blob, file: `${name.value}-clip.${clip.ext}` } : null;
+async function getClip(layout: ClipLayout) {
+  const clip = await editor.clip(props.h, layout);
+  return clip ? { blob: clip.blob, file: `${name.value}-${layout}.${clip.ext}` } : null;
 }
 
-async function save_(what: "card" | "clip") {
-  const got = what === "card" ? await getCard() : await getClip();
+async function save_(what: "card" | ClipLayout) {
+  const got = what === "card" ? await getCard() : await getClip(what);
   if (got) download(got.blob, got.file);
 }
 
-async function share(what: "card" | "clip") {
-  const got = what === "card" ? await getCard() : await getClip();
+async function share(what: "card" | ClipLayout) {
+  const got = what === "card" ? await getCard() : await getClip(what);
   if (!got) return;
   const result = await shareFile(got.blob, got.file, caption.value);
   note.value = result === "downloaded" ? "This browser can't share files, so it downloaded it and copied the caption. On a phone, Share opens Instagram, TikTok and the rest." : "";
@@ -103,17 +112,17 @@ async function share(what: "card" | "clip") {
           <button class="small" @click="save_('card')">Download PNG</button>
           <button class="small" @click="share('card')">Share</button>
         </div>
-        <div class="row">
-          <span class="label small muted">Clip</span>
+        <div v-for="l in layouts" :key="l.id" class="row">
+          <span class="label small muted">{{ l.label }}</span>
           <template v-if="!clippable">
             <span class="small muted">Clips are 3 to 90 seconds. Drag its edges on the timeline.</span>
           </template>
-          <template v-else-if="progress !== undefined">
-            <span class="small">Recording {{ Math.round(progress * 100) }}%. Keep this tab open.</span>
+          <template v-else-if="progress(l.id) !== undefined">
+            <span class="small">Recording {{ Math.round(progress(l.id)! * 100) }}%. Keep this tab open.</span>
           </template>
           <template v-else>
-            <button class="small" @click="save_('clip')">{{ clipReady ? "Download video" : "Make video" }}</button>
-            <button class="small" @click="share('clip')">Share</button>
+            <button class="small" @click="save_(l.id)">{{ clipReady(l.id) ? "Download" : "Make it" }}</button>
+            <button class="small" @click="share(l.id)">Share</button>
           </template>
         </div>
         <p v-if="note" class="small muted">{{ note }}</p>
@@ -199,6 +208,7 @@ textarea {
 }
 
 .label {
-  width: 34px;
+  width: 74px;
+  flex: none;
 }
 </style>

@@ -3,7 +3,7 @@ import { highlightsCsv, transcriptSrt, transcriptText, transcriptVtt, youtubeCha
 import { computed, ref } from "vue";
 import { useEditor } from "../lib/editor.ts";
 import { slug } from "../lib/format.ts";
-import { canClip } from "../lib/render.ts";
+import { canClip, type ClipLayout } from "../lib/render.ts";
 import { download, downloadText, zipFiles } from "../lib/share.ts";
 
 const editor = useEditor();
@@ -14,9 +14,12 @@ const name = computed(() => slug(editor.episode.value?.title ?? "episode"));
 const words = computed(() => editor.words.value);
 const chapterTitle = (ms: number) => editor.chapterAt(ms)?.title ?? "";
 const clippable = computed(() => editor.highlights.value.filter((h) => canClip(h.startMs, h.endMs)));
-const missingClips = computed(() => clippable.value.filter((h) => !editor.hasFreshClip(h)).length);
+/** The layout recorded for clips not made yet: the video itself when there is one. */
+const main = computed<ClipLayout>(() => (editor.episode.value?.mediaKind === "video" ? "video" : "audiogram"));
+const LAYOUTS: ClipLayout[] = ["video", "audiogram"];
+const missingClips = computed(() => clippable.value.filter((h) => !editor.hasFreshClip(h, main.value)).length);
 const clipSeconds = computed(() =>
-  Math.round(clippable.value.filter((h) => !editor.hasFreshClip(h)).reduce((t, h) => t + (h.endMs - h.startMs) / 1000 + 1, 0)),
+  Math.round(clippable.value.filter((h) => !editor.hasFreshClip(h, main.value)).reduce((t, h) => t + (h.endMs - h.startMs) / 1000 + 1, 0)),
 );
 
 const highlightsJson = () =>
@@ -42,10 +45,13 @@ async function everything() {
     files[`cards/${n}.png`] = await editor.card(h);
   }
   for (const [i, h] of list.entries()) {
-    if (!canClip(h.startMs, h.endMs) || (!withClips.value && !editor.hasFreshClip(h))) continue;
-    busy.value = `Recording clip ${i + 1} of ${list.length}. Keep this tab open.`;
-    const clip = await editor.clip(h);
-    if (clip) files[`clips/${String(i + 1).padStart(2, "0")}.${clip.ext}`] = clip.blob;
+    if (!canClip(h.startMs, h.endMs)) continue;
+    for (const layout of LAYOUTS) {
+      if (!editor.hasFreshClip(h, layout) && !(withClips.value && layout === main.value)) continue;
+      busy.value = `Recording clip ${i + 1} of ${list.length}. Keep this tab open.`;
+      const clip = await editor.clip(h, layout);
+      if (clip) files[`clips/${String(i + 1).padStart(2, "0")}-${layout}.${clip.ext}`] = clip.blob;
+    }
   }
   busy.value = "Zipping";
   download(await zipFiles(files), `${name.value}.zip`);

@@ -44,7 +44,7 @@ Speaker labels matter even though the editor doesn't show them. Lines split wher
 
 ## Rendering in the browser
 
-Workers can't run ffmpeg, so cards and clips are drawn on a canvas. A clip plays the media silently in a hidden element and records the canvas and the audio with `MediaRecorder`: MP4 in Chrome, Edge and Safari, WebM elsewhere. That's real time, so a 30 second clip takes 30 seconds, and the tab must stay in front. Clips are kept in memory until the highlight changes. If long videos turn out too slow or heavy, a Cloudflare Container running ffmpeg is the fallback.
+Workers can't run ffmpeg, so cards and clips are drawn on a canvas. A clip plays the media silently in a hidden element and records the canvas and the audio with `MediaRecorder`: MP4 in Chrome, Edge and Safari, WebM elsewhere. That's real time, so a 30 second clip takes 30 seconds, and the tab must stay in front. Clips are kept in memory until the highlight changes. The editor's Clip view draws its live preview with the same `drawClipFrame` from the episode's own player, so the preview and the download can't drift apart. If long videos turn out too slow or heavy, a Cloudflare Container running ffmpeg is the fallback.
 
 ## Limits
 
