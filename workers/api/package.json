@@ -1,0 +1,28 @@
+{
+  "name": "api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The day39 API Worker: uploads, transcription, highlights and editing.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply day39 --local --persist-to ../../.wrangler/state && wrangler dev --port 8788 --persist-to ../../.wrangler/state",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "types": "pnpm wrangler types --env-interface CloudflareEnv",
+    "migrate:local": "wrangler d1 migrations apply day39 --local --persist-to ../../.wrangler/state",
+    "migrate": "pnpm wrangler d1 migrations apply day39 --remote",
+    "deploy": "pnpm run migrate && pnpm wrangler deploy",
+    "wrangler": "env -u CLOUDFLARE_API_KEY -u CLOUDFLARE_EMAIL wrangler --profile 40for40"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.24.0",
+    "@day39/core": "workspace:*",
+    "@workos-inc/node": "^12.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

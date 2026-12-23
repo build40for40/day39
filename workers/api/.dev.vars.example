@@ -1,0 +1,10 @@
+# Copy to .dev.vars for `pnpm dev`. Never commit .dev.vars.
+ASSEMBLYAI_API_KEY=
+ANTHROPIC_API_KEY=
+# Sign-in. Leave the three WorkOS values empty to use the local sign-in below instead.
+WORKOS_API_KEY=
+WORKOS_CLIENT_ID=
+# 32 characters or more: openssl rand -base64 32
+WORKOS_COOKIE_PASSWORD=
+# 1 lets anyone on localhost sign in as one local user while WorkOS isn't set up. Never set it in production.
+DEV_SIGN_IN=1

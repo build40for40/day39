@@ -1,0 +1,53 @@
+# Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI[Editor: player, timeline, transcript]
+    R[Canvas + MediaRecorder: cards and clips]
+  end
+  UI -->|upload in 50 MB parts| API[day39-api Worker]
+  API --> R2[(R2: media, transcript.json)]
+  API --> D1[(D1: episodes, chapters, highlights)]
+  API --> Q[(Queue: day39-pipeline)]
+  Q -->|transcribe| AAI([AssemblyAI])
+  Q -->|poll every 15 s| AAI
+  Q -->|highlights| C1([Claude Sonnet 5.5: chapters + quotes])
+  C1 --> C2([Claude Haiku 5.5: stranger review])
+  UI -->|Range requests| API
+  R -->|reads media + transcript| API
+```
+
+## Pieces
+
+- **`apps/web`**: Vite and Vue, as day37. Built to `dist/day39` and served by a static Worker named `day39` at `build40for40.com/day39/*`. Any path that isn't a file gets `index.html`, so `/day39/episode/<id>` works. `/day39/` is the public landing page, and `/day39/studio` (your episodes) and `/day39/episode/<id>` (the editor) sit behind sign-in, which lands you on the studio.
+- **`workers/api`**: the `day39-api` Worker at `build40for40.com/day39/api/*`. Routes in `src/index.ts`, sign-in in `src/auth.ts`, the pipeline in `src/pipeline.ts`.
+- **`packages/core`**: what both sides need: transcript lines, quote matching, captions and export formats.
+
+## The pipeline
+
+One queue message per step, so no step depends on a request staying open:
+
+1. **transcribe**: streams the upload from R2 to AssemblyAI's own upload endpoint and starts a transcript with `speaker_labels` and `language_detection`. Uploading means AssemblyAI never needs to reach our bucket, which is also why it works on a laptop. No webhook: the next step polls.
+2. **poll**: checks the transcript every 15 seconds. When it's done, the words go to R2 as `episodes/<id>/transcript.json`.
+3. **highlights**: two Claude calls (`src/highlights.ts`). Claude picks chapters and up to 20 quotes from the numbered lines. Each quote is found word for word in the transcript and timed from the words. A reworded quote is dropped. The review sees only each quote's text, and the best 15 that stand alone and score 7 or more are kept.
+
+A step that throws marks the episode `failed` with the reason. "Try again" picks up from the first step not finished.
+
+Speaker labels matter even though the editor doesn't show them. Lines split where the speaker changes, so a quote doesn't run from a question into its answer.
+
+## Editing
+
+- A highlight a person makes takes its text from the transcript under it. Retiming one rereads the words, unless someone has typed over the text (`text_edited`).
+- Chapters store only their start. Each runs to the next one's start.
+- Everything is scoped to the signed-in WorkOS user (`episodes.owner`). There are no organizations or sharing yet.
+
+## Rendering in the browser
+
+Workers can't run ffmpeg, so cards and clips are drawn on a canvas. A clip plays the media silently in a hidden element and records the canvas and the audio with `MediaRecorder`: MP4 in Chrome, Edge and Safari, WebM elsewhere. That's real time, so a 30 second clip takes 30 seconds, and the tab must stay in front. Clips are kept in memory until the highlight changes. If long videos turn out too slow or heavy, a Cloudflare Container running ffmpeg is the fallback.
+
+## Limits
+
+- Upload parts are 50 MB (Workers take bodies up to 100 MB), and files up to 10 GB.
+- Episodes of about six hours fit in one Claude call.
+- Clips are 3 to 90 seconds. Cards have no limit.

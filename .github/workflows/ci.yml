@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: build40for40/actions/setup@v1
+        id: setup
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm --filter web build
+      - run: pnpm --filter api exec wrangler deploy --dry-run
+      - run: pnpm --filter web exec wrangler deploy --dry-run
+      - uses: build40for40/actions/preview-worker@v1
+        with:
+          api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          working-directory: apps/web
+          path: /day39/
+          package-manager: ${{ steps.setup.outputs.package-manager }}
+
+  deploy:
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    steps:
+      - uses: build40for40/actions/setup@v1
+        id: setup
+      # The API goes first, after its D1 migrations, so the site never calls a route that isn't deployed yet.
+      # A secret that isn't set is skipped and the Worker keeps its current value.
+      - uses: build40for40/actions/deploy-worker@v1
+        env:
+          WORKOS_API_KEY: ${{ secrets.WORKOS_API_KEY }}
+          WORKOS_CLIENT_ID: ${{ secrets.WORKOS_CLIENT_ID }}
+          WORKOS_COOKIE_PASSWORD: ${{ secrets.WORKOS_COOKIE_PASSWORD }}
+          ASSEMBLYAI_API_KEY: ${{ secrets.ASSEMBLYAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        with:
+          api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          working-directory: workers/api
+          package-manager: ${{ steps.setup.outputs.package-manager }}
+          d1-database: day39
+          secrets: |
+            WORKOS_API_KEY
+            WORKOS_CLIENT_ID
+            WORKOS_COOKIE_PASSWORD
+            ASSEMBLYAI_API_KEY
+            ANTHROPIC_API_KEY
+      - run: pnpm --filter web build
+      - uses: build40for40/actions/deploy-worker@v1
+        with:
+          api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          working-directory: apps/web
+          package-manager: ${{ steps.setup.outputs.package-manager }}

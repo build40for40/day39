@@ -1,0 +1,104 @@
+<script setup lang="ts">
+import type { Chapter } from "@day39/core";
+import { ref } from "vue";
+import { useEditor } from "../lib/editor.ts";
+import { time } from "../lib/format.ts";
+
+const editor = useEditor();
+const editing = ref<{ id: string; title: string; summary: string } | null>(null);
+const confirming = ref<string | null>(null);
+
+const current = (c: Chapter) => editor.currentMs.value >= c.startMs && editor.currentMs.value < c.endMs;
+
+async function save() {
+  const e = editing.value;
+  editing.value = null;
+  const c = e && editor.chapters.value.find((x) => x.id === e.id);
+  if (!e || !c || !e.title.trim()) return;
+  if (e.title.trim() !== c.title || e.summary.trim() !== c.summary) await editor.editChapter(c, { title: e.title.trim(), summary: e.summary.trim() });
+}
+</script>
+
+<template>
+  <div class="chapters">
+    <div class="row bar">
+      <span class="muted small">{{ editor.chapters.value.length }} chapters</span>
+      <span class="spacer" />
+      <button class="small" @click="editor.addChapter(editor.currentMs.value)">Add chapter at {{ time(editor.currentMs.value) }}</button>
+    </div>
+    <div v-for="c in editor.chapters.value" :key="c.id" class="chapter" :class="{ current: current(c) }">
+      <button class="quiet mono small time" title="Play from here" @click="editor.seek(c.startMs)">{{ time(c.startMs) }}</button>
+      <div v-if="editing?.id === c.id" class="fields">
+        <input v-model="editing.title" type="text" maxlength="120" @keydown.enter="save" @keydown.esc="editing = null" />
+        <input v-model="editing.summary" type="text" maxlength="500" placeholder="One-sentence summary" @keydown.enter="save" @keydown.esc="editing = null" />
+        <div class="row">
+          <button class="small primary" @click="save">Save</button>
+          <button class="small quiet" @click="editing = null">Cancel</button>
+        </div>
+      </div>
+      <div v-else class="body" @dblclick="editing = { id: c.id, title: c.title, summary: c.summary }">
+        <strong>{{ c.title }}</strong>
+        <span v-if="c.summary" class="muted small">{{ c.summary }}</span>
+      </div>
+      <div class="tools">
+        <template v-if="confirming !== c.id">
+          <button class="quiet small" @click="editing = { id: c.id, title: c.title, summary: c.summary }">Edit</button>
+          <button class="quiet small" title="Start this chapter where the player is" @click="editor.editChapter(c, { startMs: Math.round(editor.currentMs.value) })">
+            Start here
+          </button>
+          <button class="quiet small danger" @click="confirming = c.id">Delete</button>
+        </template>
+        <template v-else>
+          <button class="quiet small danger" @click="editor.removeChapter(c), (confirming = null)">Delete</button>
+          <button class="quiet small" @click="confirming = null">Keep</button>
+        </template>
+      </div>
+    </div>
+    <p v-if="!editor.chapters.value.length" class="muted small">No chapters yet.</p>
+    <p class="muted small">Chapters run until the next one starts. Download them for a YouTube description under Export.</p>
+  </div>
+</template>
+
+<style scoped>
+.chapters {
+  display: grid;
+  gap: 2px;
+}
+
+.bar {
+  margin-bottom: 6px;
+}
+
+.chapter {
+  display: grid;
+  grid-template-columns: 70px 1fr auto;
+  gap: 8px;
+  align-items: start;
+  padding: 6px 4px;
+  border-radius: 6px;
+}
+
+.chapter.current {
+  background: var(--panel);
+}
+
+.time {
+  justify-self: start;
+}
+
+.body {
+  display: grid;
+  gap: 1px;
+  padding-top: 3px;
+}
+
+.fields {
+  display: grid;
+  gap: 6px;
+}
+
+.tools {
+  display: flex;
+  gap: 2px;
+}
+</style>
