@@ -1,7 +1,7 @@
-import { textBetween } from "@day39/core";
+import { EPISODE_WINDOW_DAYS, MAX_EPISODES, MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL, textBetween } from "@day39/core";
 import { z } from "zod";
 import { handleAuth, identify, sameOrigin, signInMode, type AuthEnv, type User } from "./auth.ts";
-import { episodeDetail, episodeOf, getChapter, getEpisode, getHighlight, highlightFromRow, listEpisodes, newId, nextColour, now, setStatus } from "./db.ts";
+import { episodeDetail, episodeOf, getChapter, getEpisode, getHighlight, highlightFromRow, listEpisodes, newId, nextColour, now, refundUpload, setStatus, spendUpload, startEpisode } from "./db.ts";
 import { loadTranscript, resumeStep, runStep, transcriptKey, type PipelineEnv, type PipelineMessage } from "./pipeline.ts";
 
 export type Env = PipelineEnv & AuthEnv;
@@ -9,12 +9,17 @@ export type Env = PipelineEnv & AuthEnv;
 const PREFIX = "/day39/api";
 /** Upload parts. A Worker takes request bodies up to 100 MB, and R2 wants parts of at least 5 MiB but the last. */
 const PART_BYTES = 50 * 1024 * 1024;
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024 * 1024;
 /** A highlight a person makes is capped at five minutes, well past what any social platform takes. */
 const MAX_HIGHLIGHT_MS = 5 * 60_000;
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 const notFound = () => json({ error: "Not found" }, 404);
+const noUploadsLeft = () =>
+  json({ error: `You get ${MAX_EPISODES} episodes every ${EPISODE_WINDOW_DAYS} days, counting any still uploading, and you've used them all` }, 429);
+
+/** Every part is full but the last, so the declared size fixes how many there are and how big each one is. */
+const partCount = (size: number) => Math.ceil(size / PART_BYTES);
+const partSize = (size: number, partNumber: number) => Math.min(PART_BYTES, size - (partNumber - 1) * PART_BYTES);
 
 async function body<T extends z.ZodType>(request: Request, schema: T): Promise<z.infer<T> | Response> {
   const parsed = schema.safeParse(await request.json().catch(() => null));
@@ -24,7 +29,7 @@ async function body<T extends z.ZodType>(request: Request, schema: T): Promise<z
 const NewEpisode = z.object({
   title: z.string().trim().min(1).max(200),
   contentType: z.string().regex(/^(audio|video)\//, "must be an audio or video file"),
-  size: z.number().int().positive().max(MAX_UPLOAD_BYTES, "is over 10 GB"),
+  size: z.number().int().positive().max(MAX_UPLOAD_BYTES, `is over ${MAX_UPLOAD_LABEL}`),
 });
 const Complete = z.object({ parts: z.array(z.object({ partNumber: z.number().int().positive(), etag: z.string() })).min(1) });
 const EpisodePatch = z.object({ title: z.string().trim().min(1).max(200) });
@@ -64,13 +69,20 @@ async function episodeRoutes(request: Request, env: Env, user: User, route: stri
     const id = newId();
     const key = `episodes/${id}/media`;
     const upload = await env.MEDIA.createMultipartUpload(key, { httpMetadata: { contentType: input.contentType } });
-    const at = now();
-    await db
-      .prepare(
-        "INSERT INTO episodes (id, owner, title, media_key, media_type, media_kind, size_bytes, upload_id, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'uploading', ?, ?)",
-      )
-      .bind(id, user.id, input.title, key, input.contentType, input.contentType.startsWith("video/") ? "video" : "audio", input.size, upload.uploadId, at, at)
-      .run();
+    const started = await startEpisode(db, {
+      id,
+      owner: user.id,
+      title: input.title,
+      media_key: key,
+      media_type: input.contentType,
+      media_kind: input.contentType.startsWith("video/") ? "video" : "audio",
+      size_bytes: input.size,
+      upload_id: upload.uploadId,
+    });
+    if (!started) {
+      await upload.abort();
+      return noUploadsLeft();
+    }
     return json({ episode: episodeOf((await getEpisode(db, user.id, id))!), partBytes: PART_BYTES }, 201);
   }
 
@@ -104,8 +116,10 @@ async function episodeRoutes(request: Request, env: Env, user: User, route: stri
     if (part && method === "PUT") {
       if (row.status !== "uploading" || !row.upload_id) return json({ error: "This upload has already finished" }, 409);
       const partNumber = Number(part[1]);
+      if (partNumber < 1 || partNumber > partCount(row.size_bytes)) return json({ error: "That part is past the end of the file" }, 400);
       const bytes = await request.arrayBuffer();
-      if (bytes.byteLength > PART_BYTES) return json({ error: `A part can be at most ${PART_BYTES} bytes` }, 413);
+      const expected = partSize(row.size_bytes, partNumber);
+      if (bytes.byteLength !== expected) return json({ error: `Part ${partNumber} should be ${expected} bytes` }, bytes.byteLength > expected ? 413 : 400);
       const uploaded = await env.MEDIA.resumeMultipartUpload(row.media_key, row.upload_id).uploadPart(partNumber, bytes);
       return json({ partNumber: uploaded.partNumber, etag: uploaded.etag });
     }
@@ -114,7 +128,19 @@ async function episodeRoutes(request: Request, env: Env, user: User, route: stri
       if (row.status !== "uploading" || !row.upload_id) return json({ error: "This upload has already finished" }, 409);
       const input = await body(request, Complete);
       if (input instanceof Response) return input;
-      await env.MEDIA.resumeMultipartUpload(row.media_key, row.upload_id).complete(input.parts);
+      const numbers = new Set(input.parts.map((p) => p.partNumber));
+      if (input.parts.length !== partCount(row.size_bytes) || numbers.size !== input.parts.length) return json({ error: "Some of the file is missing" }, 400);
+      if (!(await spendUpload(db, user.id, row.id))) return noUploadsLeft();
+      try {
+        const object = await env.MEDIA.resumeMultipartUpload(row.media_key, row.upload_id).complete(input.parts);
+        if (object.size !== row.size_bytes) {
+          await env.MEDIA.delete(row.media_key);
+          throw new Error(`Uploaded ${object.size} bytes, not ${row.size_bytes}`);
+        }
+      } catch (error) {
+        await refundUpload(db, row.id);
+        throw error;
+      }
       await setStatus(db, row.id, "queued", { upload_id: null });
       await env.PIPELINE.send({ episodeId: row.id, step: "transcribe" });
       return json(await episodeDetail(db, (await getEpisode(db, user.id, row.id))!));

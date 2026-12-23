@@ -48,6 +48,7 @@ Workers can't run ffmpeg, so cards and clips are drawn on a canvas. A clip plays
 
 ## Limits
 
-- Upload parts are 50 MB (Workers take bodies up to 100 MB), and files up to 10 GB.
+- Upload parts are 50 MB (Workers take bodies up to 100 MB), and files up to 2 GB, since AssemblyAI's upload endpoint stops at 2.2 GB. The API works out each part's exact size from the declared size and refuses any other, so nobody can declare a small file and send a big one.
+- Each person gets 5 finished uploads in a rolling 30 days, because we pay for the transcription. They're counted in the `uploads` table, which outlives a deleted episode. Uploads started in the last day hold a place too.
 - Episodes of about six hours fit in one Claude call.
 - Clips are 3 to 90 seconds. Cards have no limit.

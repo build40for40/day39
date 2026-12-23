@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Episode } from "@day39/core";
+import { EPISODE_WINDOW_DAYS, MAX_EPISODES, MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL, type Episode } from "@day39/core";
 import { onMounted, onUnmounted, ref } from "vue";
 import { api, upload } from "../api.ts";
 import { bytes, isWorking, STATUS, time } from "../lib/format.ts";
@@ -29,6 +29,10 @@ function choose(f: File | undefined) {
   if (!f) return;
   if (!/^(audio|video)\//.test(f.type) && !/\.(mp3|m4a|wav|aac|ogg|flac|mp4|mov|webm|mkv)$/i.test(f.name)) {
     error.value = "That isn't an audio or video file.";
+    return;
+  }
+  if (f.size > MAX_UPLOAD_BYTES) {
+    error.value = `That file is ${bytes(f.size)}, and the most we can take is ${MAX_UPLOAD_LABEL}.`;
     return;
   }
   file.value = f;
@@ -70,7 +74,7 @@ async function start() {
       <template v-if="!file">
         <div class="drop-icon" aria-hidden="true"><span /><span /><span /><span /><span /></div>
         <h2>Drop an episode here</h2>
-        <p class="muted">Audio (MP3, M4A, WAV) or video (MP4, MOV), up to 10 GB.</p>
+        <p class="muted">Audio (MP3, M4A, WAV) or video (MP4, MOV), up to {{ MAX_UPLOAD_LABEL }}. You get {{ MAX_EPISODES }} episodes every {{ EPISODE_WINDOW_DAYS }} days.</p>
         <label class="pick">
           <input type="file" accept="audio/*,video/*" @change="choose(($event.target as HTMLInputElement).files?.[0])" />
           <span class="button primary">Choose a file</span>
