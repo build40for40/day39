@@ -1,12 +1,13 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { buildLines, type Word } from "@day39/core";
-import { z } from "zod";
+import type { z } from "zod";
 import { Answer, applyAnswer, applyReview, buildPrompt, buildReviewPrompt, Review, REVIEW_SYSTEM, SYSTEM, type FoundChapter, type FoundHighlight } from "./highlights.ts";
 
-/** The JSON Schema Claude's answer is held to. Every object is closed, as structured outputs require. */
-function schemaOf(type: z.ZodType): Record<string, unknown> {
-  const { $schema: _, ...schema } = z.toJSONSchema(type) as Record<string, unknown>;
-  return schema;
+/** The SDK's helper leaves out what the API rejects, like the bounds zod puts on every integer. */
+function formatOf(shape: z.ZodType) {
+  const { type, schema } = zodOutputFormat(shape);
+  return { type, schema };
 }
 
 function textOf(message: { content: { type: string }[]; stop_reason: string | null }): string {
@@ -38,7 +39,7 @@ export async function findHighlights(env: ClaudeEnv, words: Word[]): Promise<{ c
     max_tokens: 64000,
     system: SYSTEM,
     messages: [{ role: "user", content: buildPrompt(lines) }],
-    output_config: { format: { type: "json_schema", schema: schemaOf(Answer) } },
+    output_config: { format: formatOf(Answer) },
     // If a safety classifier declines, the API reruns the request on a fallback model it picks.
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
@@ -51,7 +52,7 @@ export async function findHighlights(env: ClaudeEnv, words: Word[]): Promise<{ c
     max_tokens: 16000,
     system: REVIEW_SYSTEM,
     messages: [{ role: "user", content: buildReviewPrompt(candidates) }],
-    output_config: { format: { type: "json_schema", schema: schemaOf(Review) } },
+    output_config: { format: formatOf(Review) },
   });
   const { kept, rejected } = applyReview(Review.parse(JSON.parse(textOf(reviewed))), candidates);
   for (const r of rejected) console.log("Review rejected quote", JSON.stringify(r));
