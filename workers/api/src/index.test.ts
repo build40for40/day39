@@ -4,6 +4,7 @@ import { getPlatformProxy } from "wrangler";
 import init from "../migrations/0001_init.sql?raw";
 import uploads from "../migrations/0002_uploads.sql?raw";
 import worker, { type Env } from "./index.ts";
+import { signMediaLink } from "./media-link.ts";
 
 const PART_BYTES = 50 * 1024 * 1024;
 let proxy: Awaited<ReturnType<typeof getPlatformProxy<Env>>>;
@@ -46,6 +47,24 @@ describe("file size", () => {
     const id = await started(PART_BYTES + 5);
     const last = await (await call("PUT", `/episodes/${id}/parts/2`, new Uint8Array(5))).json();
     expect((await call("POST", `/episodes/${id}/complete`, JSON.stringify({ parts: [last] }))).status).toBe(400);
+  });
+});
+
+describe("media links", () => {
+  const SECRET = "a-test-secret-that-is-long-enough";
+  const open = (link: string, headers = {}) => worker.fetch(new Request(`https://build40for40.com/day39/api${link}`, { headers }), { ...env, WORKOS_COOKIE_PASSWORD: SECRET });
+
+  it("serve the media without a session, but only when signed", async () => {
+    const id = await started(10);
+    await finish(id, 10);
+    const link = signMediaLink(SECRET, id);
+    const whole = await open(link);
+    expect([whole.status, (await whole.arrayBuffer()).byteLength]).toEqual([200, 10]);
+    const range = await open(link, { Range: "bytes=2-5" });
+    expect([range.status, (await range.arrayBuffer()).byteLength]).toEqual([206, 4]);
+    expect((await open(`${link}0`)).status).toBe(404);
+    expect((await open(`/media-links/${id}`)).status).toBe(404);
+    expect((await open(`/episodes/${id}/media`)).status).toBe(401);
   });
 });
 

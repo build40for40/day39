@@ -1,12 +1,12 @@
 import { EPISODE_WINDOW_DAYS, MAX_EPISODES, MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL, textBetween } from "@day39/core";
 import { z } from "zod";
 import { handleAuth, identify, sameOrigin, signInMode, type AuthEnv, type User } from "./auth.ts";
-import { episodeDetail, episodeOf, getChapter, getEpisode, getHighlight, highlightFromRow, listEpisodes, newId, nextColour, now, refundUpload, setStatus, spendUpload, startEpisode } from "./db.ts";
-import { loadTranscript, resumeStep, runStep, transcriptKey, type PipelineEnv, type PipelineMessage } from "./pipeline.ts";
+import { episodeDetail, episodeOf, getChapter, getEpisode, getEpisodeById, getHighlight, highlightFromRow, listEpisodes, newId, nextColour, now, refundUpload, setStatus, spendUpload, startEpisode } from "./db.ts";
+import { verifyMediaLink } from "./media-link.ts";
+import { loadTranscript, PREFIX, resumeStep, runStep, transcriptKey, type PipelineEnv, type PipelineMessage } from "./pipeline.ts";
 
 export type Env = PipelineEnv & AuthEnv;
 
-const PREFIX = "/day39/api";
 /** Upload parts. A Worker takes request bodies up to 100 MB, and R2 wants parts of at least 5 MiB but the last. */
 const PART_BYTES = 50 * 1024 * 1024;
 /** A highlight a person makes is capped at five minutes, well past what any social platform takes. */
@@ -55,6 +55,13 @@ async function media(request: Request, env: Env, key: string): Promise<Response>
   }
   headers.set("Content-Length", String(object.size));
   return new Response(object.body, { headers });
+}
+
+/** For AssemblyAI, which has no session: the link's signature stands in for one. */
+async function linkedMedia(request: Request, env: Env, episodeId: string, params: URLSearchParams): Promise<Response> {
+  if (!env.WORKOS_COOKIE_PASSWORD || !verifyMediaLink(env.WORKOS_COOKIE_PASSWORD, episodeId, params)) return notFound();
+  const row = await getEpisodeById(env.DB, episodeId);
+  return row ? media(request, env, row.media_key) : notFound();
 }
 
 async function episodeRoutes(request: Request, env: Env, user: User, route: string): Promise<Response> {
@@ -142,7 +149,7 @@ async function episodeRoutes(request: Request, env: Env, user: User, route: stri
         throw error;
       }
       await setStatus(db, row.id, "queued", { upload_id: null });
-      await env.PIPELINE.send({ episodeId: row.id, step: "transcribe" });
+      await env.PIPELINE.send({ episodeId: row.id, step: "transcribe", origin: new URL(request.url).origin });
       return json(await episodeDetail(db, (await getEpisode(db, user.id, row.id))!));
     }
 
@@ -150,7 +157,7 @@ async function episodeRoutes(request: Request, env: Env, user: User, route: stri
       if (row.status !== "failed") return json({ error: "Only a failed episode can be tried again" }, 409);
       const step = await resumeStep(env, row);
       await setStatus(db, row.id, step === "highlights" ? "finding_highlights" : "queued", { error: null });
-      await env.PIPELINE.send({ episodeId: row.id, step });
+      await env.PIPELINE.send({ episodeId: row.id, step, origin: new URL(request.url).origin });
       return json(await episodeDetail(db, (await getEpisode(db, user.id, row.id))!));
     }
 
@@ -248,6 +255,8 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const route = url.pathname.slice(PREFIX.length) || "/";
 
   if (route === "/health") return json({ ok: true });
+  const link = route.match(/^\/media-links\/([\w-]+)$/);
+  if (link && (request.method === "GET" || request.method === "HEAD")) return linkedMedia(request, env, link[1]!, url.searchParams);
   const auth = await handleAuth(request, route, env);
   if (auth) return auth;
 
