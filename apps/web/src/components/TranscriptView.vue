@@ -2,7 +2,6 @@
 import { computed, ref, watch } from "vue";
 import { useEditor } from "../lib/editor.ts";
 import { time } from "../lib/format.ts";
-import { colourOf } from "../lib/render.ts";
 
 const editor = useEditor();
 const root = ref<HTMLElement | null>(null);
@@ -28,8 +27,8 @@ const html = computed(() => {
     }
     while (h < spans.length && spans[h]!.endMs <= w.start) h++;
     const inside = h < spans.length && spans[h]!.startMs < w.end ? spans[h] : undefined;
-    const style = inside ? ` style="text-decoration-color:${colourOf(inside.colour)}" class="in"` : "";
-    out += `<span data-i="${i}"${style}>${escape(w.text)}</span> `;
+    const cls = inside ? ` class="in"` : "";
+    out += `<span data-i="${i}"${cls}>${escape(w.text)}</span> `;
   });
   return out + (words.length ? "</p>" : "");
 });
@@ -133,8 +132,8 @@ async function make() {
 
 .text :deep(.who) {
   display: block;
-  font-size: 11px;
-  color: var(--faint);
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .text :deep([data-i]) {
@@ -148,12 +147,13 @@ async function make() {
 
 .text :deep(.in) {
   text-decoration-line: underline;
-  text-decoration-thickness: 3px;
+  text-decoration-color: color-mix(in srgb, var(--ice) 60%, transparent);
+  text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
 
 .text :deep(.now) {
-  background: color-mix(in srgb, var(--accent) 38%, transparent);
-  color: #fff;
+  background: color-mix(in srgb, var(--ice) 26%, transparent);
+  color: var(--white);
 }
 </style>

@@ -72,7 +72,7 @@ async function start() {
       @drop.prevent="drop"
     >
       <template v-if="!file">
-        <div class="drop-icon" aria-hidden="true"><span /><span /><span /><span /><span /></div>
+        <div class="drop-icon" aria-hidden="true"><span /><span /><span /><span /><span class="lit" /><span /><span /></div>
         <h2>Drop an episode here</h2>
         <p class="muted">Audio (MP3, M4A, WAV) or video (MP4, MOV), up to {{ MAX_UPLOAD_LABEL }}. You get {{ MAX_EPISODES }} episodes every {{ EPISODE_WINDOW_DAYS }} days.</p>
         <label class="pick">
@@ -92,8 +92,8 @@ async function start() {
           <input v-model="title" type="text" :disabled="progress !== null" @keydown.enter="start" />
         </label>
         <div v-if="progress !== null" class="bar"><div :style="{ width: `${Math.round(progress * 100)}%` }" /></div>
-        <div class="row">
-          <button class="primary" :disabled="progress !== null || !title.trim()" @click="start">
+        <div class="row actions-row">
+          <button class="primary submit" :disabled="progress !== null || !title.trim()" @click="start">
             {{ progress === null ? "Upload and find highlights" : `Uploading ${Math.round(progress * 100)}%` }}
           </button>
           <span class="muted small">Keep this page open until the upload finishes. After that you can leave while it works.</span>
@@ -125,21 +125,23 @@ async function start() {
 }
 
 .intro h1 {
-  font-size: clamp(30px, 4vw, 40px);
-  letter-spacing: -0.03em;
+  font-size: clamp(32px, 4vw, 40px);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.1;
 }
 
 .intro p {
   margin: 8px 0 0;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .drop {
   padding: 28px;
   display: grid;
-  gap: 14px;
-  border-radius: 20px;
-  border: 1.5px dashed var(--line-strong);
+  gap: 16px;
+  border-radius: var(--radius-panel);
+  border: var(--outline) dashed var(--line-strong);
   transition:
     border-color 0.15s,
     background 0.15s;
@@ -152,12 +154,14 @@ async function start() {
 }
 
 .drop.dragging {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+  border-color: var(--ice);
+  background: color-mix(in srgb, var(--ice) 8%, var(--panel));
 }
 
 .drop h2 {
-  font-size: 20px;
+  font-size: 22px;
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
 }
 
 .drop p {
@@ -167,43 +171,73 @@ async function start() {
 .drop-icon {
   display: flex;
   align-items: center;
-  gap: 4px;
-  height: 36px;
+  gap: 6px;
+  height: 40px;
   margin-bottom: 4px;
 }
 
 .drop-icon span {
-  width: 5px;
-  border-radius: 3px;
-  background: var(--faint);
+  width: 1.5px;
+  border-radius: 2px;
+  background: var(--ice);
+  opacity: 0.72;
 }
 
-.drop-icon span:nth-child(1),
-.drop-icon span:nth-child(5) {
-  height: 12px;
+.drop-icon span:nth-child(1) {
+  height: 10px;
 }
 
-.drop-icon span:nth-child(2),
-.drop-icon span:nth-child(4) {
+.drop-icon span:nth-child(2) {
   height: 22px;
 }
 
 .drop-icon span:nth-child(3) {
-  height: 36px;
-  background: var(--accent);
+  height: 14px;
+}
+
+.drop-icon span:nth-child(4) {
+  height: 28px;
+}
+
+.drop-icon span.lit {
+  width: 2px;
+  height: 40px;
+  opacity: 1;
+  background: var(--light);
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--light) 70%, transparent),
+    0 0 28px color-mix(in srgb, var(--light) 45%, transparent);
+  animation: brand-light var(--glow-light) ease-in-out infinite;
+}
+
+.drop-icon span:nth-child(6) {
+  height: 18px;
+}
+
+.drop-icon span:nth-child(7) {
+  height: 12px;
 }
 
 .pick {
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .pick input {
   display: none;
 }
 
-.pick .button {
-  display: inline-block;
-  padding: 10px 20px;
+.pick .button,
+.submit {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 20px;
+  font-size: 15px;
+}
+
+.actions-row {
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .field {
@@ -212,34 +246,35 @@ async function start() {
 }
 
 .bar {
-  height: 4px;
-  background: var(--soft);
-  border-radius: 2px;
-  overflow: hidden;
+  --lines: transparent 2px 7px;
+  height: 14px;
+  background: repeating-linear-gradient(90deg, var(--unlit) 0 2px, var(--lines));
 }
 
 .bar div {
   height: 100%;
-  background: var(--accent);
+  background: repeating-linear-gradient(90deg, var(--ice) 0 2px, var(--lines));
   transition: width 0.2s;
 }
 
 .list {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
 .list h2 {
-  margin-bottom: 6px;
+  margin-bottom: 4px;
+  font-weight: var(--weight-strong);
 }
 
 .item {
   display: grid;
   grid-template-columns: 56px 1fr auto 170px;
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  border-radius: 14px;
+  gap: 16px;
+  min-height: 56px;
+  padding: 12px 16px;
+  border-radius: var(--radius-panel);
   background: var(--panel);
   border: 1px solid var(--line);
   text-decoration: none;
@@ -251,7 +286,7 @@ async function start() {
 }
 
 .title {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-size: 15px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -266,7 +301,7 @@ async function start() {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 7px;
+  gap: 8px;
   color: var(--muted);
 }
 
@@ -274,7 +309,7 @@ async function start() {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--ice);
 }
 
 .status.ready {
@@ -282,18 +317,26 @@ async function start() {
 }
 
 .status.ready i {
-  background: var(--ok);
+  background: var(--ready);
 }
 
 .status.failed {
-  color: var(--danger);
+  color: var(--failed);
 }
 
 .status.failed i {
-  background: var(--danger);
+  background: var(--failed);
 }
 
 @media (max-width: 600px) {
+  .home {
+    padding: 32px 16px 64px;
+  }
+
+  .drop:has(.drop-icon) {
+    padding: 36px 20px;
+  }
+
   .item {
     grid-template-columns: 1fr auto;
   }

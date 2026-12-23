@@ -63,7 +63,7 @@ async function remove() {
 
   <div v-else-if="episode" class="page">
     <div class="head row">
-      <a class="muted small" href="/day39/studio" @click.prevent="go('/studio')">← Episodes</a>
+      <a class="back-link small" href="/day39/studio" @click.prevent="go('/studio')">← Episodes</a>
       <input v-if="renaming !== null" v-model="renaming" class="title-input" type="text" @keydown.enter="rename" @keydown.esc="renaming = null" @blur="rename" />
       <h1 v-else title="Double-click to rename" @dblclick="renaming = episode.title">{{ episode.title }}</h1>
       <span class="muted small mono">{{ editor.durationMs.value ? time(editor.durationMs.value) : "" }}</span>
@@ -124,8 +124,8 @@ async function remove() {
 
 <style scoped>
 .page {
-  height: calc(100vh - 56px);
-  padding: 14px 24px 18px;
+  height: calc(100vh - 64px);
+  padding: 12px 24px 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -133,9 +133,22 @@ async function remove() {
 
 .head {
   flex: none;
+  flex-wrap: wrap;
+}
+
+.back-link {
+  color: var(--ice);
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--white);
 }
 
 .head h1 {
+  font-size: 22px;
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -144,7 +157,7 @@ async function remove() {
 .title-input {
   max-width: 480px;
   font-size: 18px;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
 }
 
 .notice {
@@ -183,15 +196,15 @@ async function remove() {
   top: 50%;
   left: 50%;
   translate: -50% -50%;
-  width: 4px;
+  width: 2px;
   height: 44px;
   border-radius: 2px;
-  background: var(--line-strong);
+  background: var(--line);
   transition: background 0.15s;
 }
 
 .resizer:hover::after {
-  background: var(--accent);
+  background: var(--ice);
 }
 
 .side {
@@ -205,14 +218,14 @@ async function remove() {
 .side-body {
   flex: 1;
   overflow-y: auto;
-  padding: 10px;
+  padding: 12px;
 }
 
 .tabs {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 0 6px;
+  gap: 4px;
+  padding: 0 8px;
   border-bottom: 1px solid var(--line);
   flex: none;
 }
@@ -224,17 +237,28 @@ async function remove() {
   background: none;
   padding: 12px 10px 10px;
   color: var(--muted);
+  font-weight: var(--weight-text);
+}
+
+.tabs button:hover:not(:disabled) {
+  color: var(--ink);
+  background: none;
 }
 
 .tabs button.on {
   color: var(--ink);
-  border-bottom-color: var(--accent);
+  font-weight: var(--weight-strong);
+  border-bottom-color: var(--ice);
 }
 
 .tabs button.hide {
   padding: 6px;
-  border-radius: 8px;
+  border-radius: var(--radius-button);
   border-bottom: none;
+}
+
+.tabs button.hide:hover:not(:disabled) {
+  background: var(--soft);
 }
 
 .hide svg {
@@ -245,18 +269,19 @@ async function remove() {
 
 .count {
   margin-left: 4px;
-  font-size: 11px;
-  color: var(--faint);
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .list {
   display: grid;
-  gap: 2px;
+  gap: 4px;
 }
 
 @media (max-width: 900px) {
   .page {
     height: auto;
+    padding: 12px 16px 24px;
   }
 
   .work,

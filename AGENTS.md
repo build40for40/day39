@@ -26,7 +26,7 @@ A pnpm workspace laid out like day35:
 - Sign-in as day35: WorkOS AuthKit, a sealed session cookie. One user owns their episodes. There are no organizations yet.
 - Cards and clips are rendered in the browser. The Worker never runs ffmpeg.
 - Sharing is the phone's share sheet. Direct posting waits for a decision (`docs/sharing.md`).
-- The brand is on the landing page only, through the `soundbite` class in `brand/tokens.css`. The studio, the editor and the exported cards and clips keep their own styles until they are restyled.
+- The brand applies across the landing page, the studio and the episode editor through the `soundbite` class in `brand/tokens.css`. The exported cards and clips keep their own styles until they are restyled.
 
 ## Not decided
 

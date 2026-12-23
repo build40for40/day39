@@ -2,7 +2,7 @@
 
 This is the source of truth for how Soundbite looks and sounds, for people and AI tools. [`tokens.css`](tokens.css) holds the same values for code. Change the two together, and never type a colour by hand.
 
-**Where it applies today:** the landing page. The studio, the episode editor, and the quote cards and clips people download keep their own styles until they're restyled. New pages follow this file.
+**Where it applies today:** the landing page, the studio, and the episode editor. The quote cards and clips people download keep their own styles until they're restyled. New pages follow this file.
 
 ## The idea
 
