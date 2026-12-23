@@ -74,7 +74,17 @@ describe("applyReview", () => {
       candidates,
     );
     expect(kept.map((k) => [k.text, k.score])).toEqual([["The fans would riot, but the books would balance.", 8]]);
-    expect(rejected).toEqual([{ text: "I'd have sold him in January.", reason: "Who is him?" }]);
+    expect(rejected).toEqual([{ text: "I'd have sold him in January.", standsAlone: false, score: 9, reason: "Who is him?" }]);
+  });
+
+  it("tops up to 8 with the best of the lower scores, but keeps every quote scoring 7 or more", () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ ...candidates[0]!, text: `Quote ${i + 1}`, startMs: i * 1000 }));
+    const reviewed = (scores: number[]) => applyReview({ reviews: scores.map((score, i) => ({ id: i + 1, standsAlone: true, score, reason: "" })) }, many);
+
+    const few = reviewed([3, 7, 6, 6, 5, 6, 4, 8, 6, 6, 5, 2]);
+    expect(few.kept.map((k) => k.score)).toEqual([7, 6, 6, 5, 6, 8, 6, 6]);
+    expect(few.rejected.map((r) => r.score)).toEqual([5, 4, 3, 2]);
+    expect(reviewed([7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6]).kept).toHaveLength(10);
   });
 
   it("fails when the review turns everything down", () => {

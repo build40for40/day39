@@ -30,7 +30,7 @@ One queue message per step, so no step depends on a request staying open:
 
 1. **transcribe**: starts a transcript with `speaker_labels` and `language_detection`, giving AssemblyAI a signed link to download the media from (`src/media-link.ts`). The link opens that one episode without signing in, for an hour. The Worker doesn't send the file itself because a large one fails with a 413. AssemblyAI can't reach a laptop, so local dev does stream it to AssemblyAI's upload endpoint. No webhook: the next step polls.
 2. **poll**: checks the transcript every 15 seconds. When it's done, the words go to R2 as `episodes/<id>/transcript.json`.
-3. **highlights**: two Claude calls (`src/highlights.ts`). Claude picks chapters and up to 20 quotes from the numbered lines. Each quote is found word for word in the transcript and timed from the words. A reworded quote is dropped. The review sees only each quote's text, and the best 15 that stand alone and score 7 or more are kept.
+3. **highlights**: two Claude calls (`src/highlights.ts`). Claude picks chapters and up to 20 quotes from the numbered lines. Each quote is found word for word in the transcript and timed from the words. A reworded quote is dropped. The review sees only each quote's text. Quotes that don't stand alone are dropped, and the rest are ranked by its score: everything on 7 or more is kept, up to 15, and if that's fewer than 8 the next best fill the gap. What it turns down is logged with its score and reason.
 
 A step that throws marks the episode `failed` with the reason. "Try again" picks up from the first step not finished.
 

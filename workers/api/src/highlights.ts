@@ -4,8 +4,10 @@ import { z } from "zod";
 
 /** The most highlights an episode starts with. Claude is asked for CANDIDATES so some can fail the review. */
 export const MAX_HIGHLIGHTS = 15;
+/** Quotes that stand alone but score under MIN_SCORE in the review are kept, best first, until there are this many. */
+export const ENOUGH_HIGHLIGHTS = 8;
 const CANDIDATES = 20;
-/** The lowest score out of 10 a quote may get, when picked and when reviewed, and still be kept. */
+/** The lowest score out of 10 a quote may be picked with, and the score that keeps it in the review however many there are. */
 export const MIN_SCORE = 7;
 
 export const SYSTEM =
@@ -129,22 +131,34 @@ export const Review = z.object({
 });
 export type Review = z.infer<typeof Review>;
 
+export interface Rejected {
+  text: string;
+  standsAlone: boolean;
+  score: number;
+  reason: string;
+}
+
 /**
- * Keeps the quotes the review says stand alone and score MIN_SCORE or more, with the review's score, the best
- * MAX_HIGHLIGHTS of them, in episode order. Also returns the ones turned down, for the logs.
+ * Ranks the quotes the review says stand alone, by its score and then by the score they were picked with. Keeps
+ * those scoring MIN_SCORE or more, topped up with the next best to ENOUGH_HIGHLIGHTS and capped at MAX_HIGHLIGHTS,
+ * in episode order with the review's score. Also returns the ones turned down, for the logs.
  */
-export function applyReview(review: Review, candidates: FoundHighlight[]): { kept: FoundHighlight[]; rejected: { text: string; reason: string }[] } {
-  const kept: FoundHighlight[] = [];
-  const rejected: { text: string; reason: string }[] = [];
+export function applyReview(review: Review, candidates: FoundHighlight[]): { kept: FoundHighlight[]; rejected: Rejected[] } {
+  const rejected: Rejected[] = [];
+  const passed: { quote: FoundHighlight; score: number; reason: string }[] = [];
   const seen = new Set<number>();
-  for (const r of review.reviews) {
-    if (r.id < 1 || r.id > candidates.length || seen.has(r.id)) continue;
-    seen.add(r.id);
-    const quote = candidates[r.id - 1]!;
-    if (!r.standsAlone || r.score < MIN_SCORE) rejected.push({ text: quote.text, reason: r.reason });
-    else kept.push({ ...quote, score: r.score });
+  for (const { id, standsAlone, score, reason } of review.reviews) {
+    if (id < 1 || id > candidates.length || seen.has(id)) continue;
+    seen.add(id);
+    const quote = candidates[id - 1]!;
+    if (standsAlone) passed.push({ quote, score, reason });
+    else rejected.push({ text: quote.text, standsAlone, score, reason });
   }
-  if (!kept.length) throw new Error(`The review turned down all ${candidates.length} quotes`);
-  kept.sort((a, b) => b.score - a.score);
-  return { kept: kept.slice(0, MAX_HIGHLIGHTS).sort((a, b) => a.startMs - b.startMs), rejected };
+  if (!passed.length) throw new Error(`The review turned down all ${candidates.length} quotes`);
+  passed.sort((a, b) => b.score - a.score || b.quote.score - a.quote.score);
+  const good = passed.filter((p) => p.score >= MIN_SCORE).length;
+  const keep = Math.min(MAX_HIGHLIGHTS, Math.max(ENOUGH_HIGHLIGHTS, good));
+  for (const { quote, score, reason } of passed.slice(keep)) rejected.push({ text: quote.text, standsAlone: true, score, reason });
+  const kept = passed.slice(0, keep).map(({ quote, score }) => ({ ...quote, score }));
+  return { kept: kept.sort((a, b) => a.startMs - b.startMs), rejected };
 }
