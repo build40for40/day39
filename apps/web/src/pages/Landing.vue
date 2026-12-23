@@ -69,7 +69,7 @@ const outputs = [
           <button class="primary big" @click="studio">Upload an episode</button>
           <a class="button big" href="#how">How it works</a>
         </div>
-        <p class="cap meta">Audio or video · Up to 10 GB · Built live in a day</p>
+        <p class="cap meta">Audio or video · Up to 2 GB · Built live in a day</p>
       </div>
 
       <div class="stage" aria-label="A clip and a quote card made from one episode">

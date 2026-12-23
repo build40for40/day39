@@ -55,6 +55,13 @@ export interface Transcript {
   words: import("./transcript.ts").Word[];
 }
 
+/** AssemblyAI's upload endpoint takes 2.2 GB at most. */
+export const MAX_UPLOAD_BYTES = 2 * 1024 ** 3;
+export const MAX_UPLOAD_LABEL = "2 GB";
+/** Finished uploads each person gets in a rolling window. Deleting an episode doesn't give one back. */
+export const MAX_EPISODES = 5;
+export const EPISODE_WINDOW_DAYS = 30;
+
 /** Background colours for cards and clips, taken in turn. Each is dark enough for white text. */
 export const PALETTE = ["#E3121E", "#1F3A93", "#0F766E", "#6D28D9", "#C2410C", "#1E293B"] as const;
 

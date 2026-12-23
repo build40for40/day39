@@ -6,7 +6,7 @@ AssemblyAI transcribes with speaker labels, one Claude call picks the quotes and
 
 ## What it does
 
-- **Upload** audio (MP3, M4A, WAV) or video (MP4, MOV), up to 10 GB, in 50 MB parts.
+- **Upload** audio (MP3, M4A, WAV) or video (MP4, MOV), up to 2 GB, in 50 MB parts. Each person gets 5 episodes every 30 days.
 - **Transcribe** with AssemblyAI, then Claude Sonnet 5.5 splits the episode into chapters and picks up to 20 quotes. Claude Haiku 5.5 reviews each as a stranger in a feed would, and the best 15 that stand alone are kept.
 - **Edit** on a timeline: drag a highlight's edges (they snap to words), select text in the transcript or drag across the timeline to make a new one, edit or delete any of them. Chapters can be renamed, moved, added and deleted too.
 - **Watch or listen** with the transcript as subtitles.
@@ -39,13 +39,9 @@ Run `pnpm typecheck` and `pnpm test` from the root.
 
 ## Deploy
 
-Planned for https://build40for40.com/day39/, from the 40 for 40 Cloudflare account. Before the first deploy:
+Live at https://build40for40.com/day39/, from the 40 for 40 Cloudflare account. Merging to `main` deploys it (`.github/workflows/ci.yml`), applying the database migrations first. Never deploy by hand.
 
-1. `pnpm --filter api wrangler d1 create day39` and put the id in `workers/api/wrangler.jsonc`.
-2. `pnpm --filter api wrangler r2 bucket create day39-media` and `pnpm --filter api wrangler queues create day39-pipeline`.
-3. Add `ASSEMBLYAI_API_KEY` and `ANTHROPIC_API_KEY` as repository secrets beside the shared WorkOS and Cloudflare ones. Add `https://build40for40.com/day39/api/auth/callback` to the AuthKit client's redirect URIs.
-
-Then merging to `main` deploys it (`.github/workflows/ci.yml`).
+It uses the D1 database `day39`, the R2 bucket `day39-media` and the queue `day39-pipeline`. The API keys and WorkOS values are GitHub secrets that CI passes to the Worker, and `https://build40for40.com/day39/api/auth/callback` is a redirect URI on the production AuthKit client.
 
 ## Licence
 

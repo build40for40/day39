@@ -23,12 +23,11 @@
     {
       "binding": "DB",
       "database_name": "day39",
-      // Placeholder until `pnpm --filter api wrangler d1 create day39` runs in the 40 for 40 account. Local dev doesn't need it.
-      "database_id": "00000000-0000-0000-0000-000000000039",
+      "database_id": "c55329e7-ec50-4635-a2e0-46b9e3e2a5f6",
       "migrations_dir": "migrations"
     }
   ],
-  // Uploaded episodes and their transcripts. Create with `pnpm --filter api wrangler r2 bucket create day39-media`.
+  // Uploaded episodes and their transcripts.
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "day39-media" }],
   // Each step of an episode's pipeline is one message: send to AssemblyAI, wait for the transcript, find highlights.
   "queues": {
