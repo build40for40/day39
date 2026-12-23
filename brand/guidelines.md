@@ -67,7 +67,7 @@ Still, vertical lines of ice-white light, with one in light yellow. They're the 
 
 - **They keep their place.** Nothing falls, scrolls or flashes. The glow may breathe slowly: 5 seconds for the yellow line, 7 for the ice. It stops when someone asks for reduced motion.
 - **Ice is always light.** Lines are about 1px wide and 18px apart, never flat blocks.
-- **Yellow is about 2px wide,** with a soft glow. It marks one thing per screen, like the playhead.
+- **Yellow is about 2px wide,** with a soft glow. It marks one thing per screen, like the playhead. The one in the logo doesn't count. On a long page, only the section in the middle of the screen has its yellow line lit, and the others wait in ice.
 
 Never put them:
 
@@ -84,7 +84,8 @@ Never put them:
 
 ## Logo
 
-- The name is Soundbite, set in Geist Light, beside the five-bar mark in `apps/web/src/components/Logo.vue`.
+- The name is Soundbite, set in Geist Light, beside the mark in `apps/web/src/components/Logo.vue`.
+- The mark is a small waveform: seven thin lines of uneven length, six in ice and the tallest in light yellow. It looks the same everywhere, the studio included.
 - White on night, night on ice, or black on white for paperwork.
 - Clear space is the height of the S on every side.
 - The name is never smaller than 15px tall on screen or 4mm in print.
@@ -144,7 +145,7 @@ When something goes wrong, say three things: what happened, what to do next and 
 ## Before you ship
 
 1. Are all colours, fonts and corners from `tokens.css`?
-2. Is there one yellow line on the screen, and does it mark what matters?
+2. Apart from the logo, is there one yellow line on the screen, and does it mark what matters?
 3. Are the lines clear of every word?
 4. Is there one headline and one main button?
 5. Does every state have a word or an icon as well as a colour?

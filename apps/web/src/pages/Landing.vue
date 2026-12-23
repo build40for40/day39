@@ -1,11 +1,27 @@
 <script setup lang="ts">
 import { PALETTE } from "@day39/core";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import Logo from "../components/Logo.vue";
 import Lines from "../components/landing/Lines.vue";
 import PhoneClip from "../components/landing/PhoneClip.vue";
 import { go } from "../router.ts";
 
 const studio = () => go("/studio");
+
+// The section across the middle of the screen owns the page's one yellow line.
+const glowing = ref("hero");
+const page = ref<HTMLElement>();
+let watcher: IntersectionObserver | undefined;
+onMounted(() => {
+  watcher = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) if (e.isIntersecting) glowing.value = (e.target as HTMLElement).dataset.glow!;
+    },
+    { rootMargin: "-50% 0px -50% 0px" },
+  );
+  for (const el of page.value!.querySelectorAll("[data-glow]")) watcher.observe(el);
+});
+onBeforeUnmount(() => watcher?.disconnect());
 
 // The made-up episode the page shows off. Same lines as the sample used to test the editor.
 const SHOW = "Transfer Window Talk";
@@ -51,7 +67,7 @@ const outputs = [
 </script>
 
 <template>
-  <div class="landing soundbite">
+  <div ref="page" class="landing soundbite">
     <header class="bar">
       <div class="w bar-in">
         <a class="mark" href="/day39/" @click.prevent="go('/')"><Logo /> Soundbite</a>
@@ -60,7 +76,7 @@ const outputs = [
       </div>
     </header>
 
-    <section class="hero w">
+    <section class="hero w" data-glow="hero">
       <div class="copy">
         <p class="cap label">For podcasters without an editor</p>
         <h1 class="display">One episode in. <span>A week of posts out.</span></h1>
@@ -76,7 +92,7 @@ const outputs = [
       </div>
 
       <div class="stage" role="group" aria-label="A clip and a quote card made from one episode">
-        <Lines class="stage-lines" :count="26" :lit="4" />
+        <Lines class="stage-lines" :count="26" :lit="4" :on="glowing === 'hero'" />
         <div class="stage-phone">
           <PhoneClip kind="video" :colour="PALETTE[5]" :show="SHOW" title="Selling the star" :quote="QUOTE" />
         </div>
@@ -90,7 +106,7 @@ const outputs = [
       </div>
     </section>
 
-    <section class="band" aria-labelledby="map">
+    <section class="band" data-glow="timeline" aria-labelledby="map">
       <div class="w">
         <div class="band-head">
           <h2 id="map" class="h2">Every episode, mapped.</h2>
@@ -105,7 +121,7 @@ const outputs = [
               v-for="(c, i) in chapters"
               :key="c.title"
               :style="{ left: `${c.at}%`, width: `${(chapters[i + 1]?.at ?? 100) - c.at}%` }"
-              >{{ c.title }}</span
+              ><b>{{ i + 1 }}</b><em>{{ c.title }}</em></span
             >
           </div>
           <div class="tl-body">
@@ -115,8 +131,11 @@ const outputs = [
             <div class="tl-marks">
               <span v-for="m in marks" :key="m.from" :style="{ left: `${m.from}%`, width: `${m.to - m.from}%` }" />
             </div>
-            <div class="playhead" />
+            <div class="playhead" :class="{ on: glowing === 'timeline' }" />
           </div>
+          <ol class="tl-key">
+            <li v-for="(c, i) in chapters" :key="c.title"><b>{{ i + 1 }}</b> {{ c.title }}</li>
+          </ol>
         </div>
       </div>
     </section>
@@ -237,12 +256,12 @@ const outputs = [
       </ul>
     </section>
 
-    <section class="w end">
+    <section class="w end" data-glow="end">
       <div class="end-copy">
         <h2 class="display small-display">Got an episode out this week?</h2>
         <button class="primary big" @click="studio">Upload it</button>
       </div>
-      <div class="end-lines"><Lines :count="26" :lit="16" /></div>
+      <div class="end-lines"><Lines :count="26" :lit="16" :on="glowing === 'end'" /></div>
     </section>
 
     <footer class="foot">
@@ -311,10 +330,6 @@ const outputs = [
   font-weight: var(--weight-display);
   font-size: 22px;
   letter-spacing: var(--tracking-display);
-}
-
-.mark .logo {
-  color: var(--ice);
 }
 
 .day {
@@ -540,6 +555,30 @@ const outputs = [
   text-overflow: ellipsis;
 }
 
+.tl-chapters em {
+  font-style: normal;
+}
+
+.tl-chapters b,
+.tl-key {
+  display: none;
+}
+
+.tl-key {
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.tl-key b {
+  display: inline-block;
+  width: 20px;
+  color: var(--ink);
+}
+
 .tl-body {
   position: relative;
 }
@@ -585,6 +624,13 @@ const outputs = [
   left: 56%;
   width: 2px;
   border-radius: 2px;
+  background: var(--ice);
+  transition:
+    background 0.6s,
+    box-shadow 0.6s;
+}
+
+.playhead.on {
   background: var(--light);
   animation: brand-light var(--glow-light) ease-in-out infinite;
   box-shadow:
@@ -932,6 +978,21 @@ const outputs = [
   }
 }
 
+@media (max-width: 700px) {
+  .tl-chapters em {
+    display: none;
+  }
+
+  .tl-chapters b {
+    display: inline;
+    color: var(--ink);
+  }
+
+  .tl-key {
+    display: grid;
+  }
+}
+
 @media (max-width: 560px) {
   .day {
     display: none;
@@ -943,11 +1004,6 @@ const outputs = [
 
   .timeline {
     padding: 16px;
-  }
-
-  .tl-chapters span {
-    padding: 0 4px;
-    font-size: 13px;
   }
 
   .tl-wave line:not(:nth-child(3n)) {

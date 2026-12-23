@@ -3,6 +3,8 @@ const props = defineProps<{
   count: number;
   /** Which line is the moment worth posting. */
   lit: number;
+  /** Whether that line is glowing yellow. Only one on the page should be. */
+  on: boolean;
 }>();
 
 const lines = Array.from({ length: props.count }, (_, i) => {
@@ -24,7 +26,7 @@ const lines = Array.from({ length: props.count }, (_, i) => {
     <i
       v-for="(l, i) in lines"
       :key="i"
-      :class="{ near: l.near, lit: l.lit }"
+      :class="{ near: l.near, lit: l.lit, on: l.lit && on }"
       :style="{ left: `${l.left}%`, top: `${l.top}%`, bottom: l.bottom, opacity: l.opacity }"
     />
   </div>
@@ -51,6 +53,12 @@ i {
 
 .lit {
   width: 2px;
+  transition:
+    background 0.6s,
+    box-shadow 0.6s;
+}
+
+.on {
   background: var(--light);
   animation: brand-light var(--glow-light) ease-in-out infinite;
   box-shadow:

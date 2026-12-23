@@ -1,21 +1,29 @@
 <script setup lang="ts">
-// Five bars of a waveform, one of them bitten out in the accent colour.
+const lines = [6, 15, 9, 19, 26, 12, 7];
+const LIT = 4;
 </script>
 
 <template>
   <svg class="logo" viewBox="0 0 28 28" aria-hidden="true">
-    <rect x="2" y="10" width="3.2" height="8" rx="1.6" fill="currentColor" opacity=".45" />
-    <rect x="7.6" y="6" width="3.2" height="16" rx="1.6" fill="currentColor" opacity=".7" />
-    <rect x="13.2" y="2" width="3.2" height="24" rx="1.6" fill="var(--accent)" />
-    <rect x="18.8" y="7" width="3.2" height="14" rx="1.6" fill="currentColor" opacity=".7" />
-    <rect x="24.4" y="11" width="3.2" height="6" rx="1.6" fill="currentColor" opacity=".45" />
+    <line v-for="(h, i) in lines" :key="i" :class="{ lit: i === LIT }" :x1="2 + i * 4" :x2="2 + i * 4" :y1="14 - h / 2" :y2="14 + h / 2" />
   </svg>
 </template>
 
 <style scoped>
 .logo {
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   flex: none;
+}
+
+line {
+  stroke: #cdeaff;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.lit {
+  stroke: #ffdc5c;
+  stroke-width: 2;
 }
 </style>
