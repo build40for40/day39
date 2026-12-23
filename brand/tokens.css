@@ -1,0 +1,77 @@
+/* Soundbite's brand values. The rules that go with them are in guidelines.md: change the two together. */
+.soundbite {
+  color-scheme: dark;
+
+  /* Colours */
+  --night: #0d1013;
+  --deep: #090b0d;
+  --panel: #151a1f;
+  --ice: #cdeaff;
+  --light: #ffdc5c;
+  --white: #ffffff;
+  --muted: #aab4bd;
+  --hairline: #252c33;
+  --unlit: #2a333b;
+  --ready: #3fd08a;
+  --failed: #ff6b7d;
+
+  /* Roles, named as in the app's own style.css so shared components pick them up */
+  --bg: var(--night);
+  --ink: var(--white);
+  --line: var(--hairline);
+  --line-strong: rgba(205, 234, 255, 0.34);
+  --soft: rgba(205, 234, 255, 0.08);
+  --accent: var(--ice);
+  --accent-ink: var(--night);
+
+  /* Type */
+  --font: "Geist Variable", system-ui, sans-serif;
+  --weight-display: 300;
+  --weight-text: 400;
+  --weight-strong: 500;
+  --tracking-display: -0.02em;
+
+  /* Shape: spacing sits on a 4px grid */
+  --radius-button: 8px;
+  --radius-panel: 12px;
+  --outline: 1.5px;
+  --touch: 44px;
+
+  /* Light: the lines keep their place and only their glow breathes */
+  --glow-light: 5s;
+  --glow-ice: 7s;
+
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-weight: var(--weight-text);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .soundbite *,
+  .soundbite *::before,
+  .soundbite *::after {
+    animation: none !important;
+  }
+}
+
+@keyframes brand-light {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes brand-ice {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}

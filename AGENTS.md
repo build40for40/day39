@@ -2,7 +2,7 @@
 
 Soundbite: an episode in, chapters, highlight clips and quote cards out, all editable. Day 39 of 40 for 40.
 
-See `README.md` to run it and `docs/architecture.md` for how it fits together.
+See `README.md` to run it and `docs/architecture.md` for how it fits together. Read `brand/guidelines.md` before changing any design or writing anything people will see.
 
 ## Layout
 
@@ -10,6 +10,7 @@ A pnpm workspace laid out like day35:
 
 - `apps/web`: the site, Vite and Vue as day37, served by a static Worker named `day39`.
 - `workers/api`: the API Worker `day39-api`, with D1 (`day39`), R2 (`day39-media`) and a queue (`day39-pipeline`).
+- `brand`: the brand guidelines. `guidelines.md` is the source of truth for how Soundbite looks and sounds, and `tokens.css` has the same values for code. Change them together.
 - `packages/core`: transcript logic and export formats shared by both. Pure functions with tests beside them.
 
 ## Commands
@@ -25,6 +26,7 @@ A pnpm workspace laid out like day35:
 - Sign-in as day35: WorkOS AuthKit, a sealed session cookie. One user owns their episodes. There are no organizations yet.
 - Cards and clips are rendered in the browser. The Worker never runs ffmpeg.
 - Sharing is the phone's share sheet. Direct posting waits for a decision (`docs/sharing.md`).
+- The brand is on the landing page only, through the `soundbite` class in `brand/tokens.css`. The studio, the editor and the exported cards and clips keep their own styles until they are restyled.
 
 ## Not decided
 
