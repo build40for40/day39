@@ -28,7 +28,7 @@ flowchart LR
 
 One queue message per step, so no step depends on a request staying open:
 
-1. **transcribe**: streams the upload from R2 to AssemblyAI's own upload endpoint and starts a transcript with `speaker_labels` and `language_detection`. Uploading means AssemblyAI never needs to reach our bucket, which is also why it works on a laptop. No webhook: the next step polls.
+1. **transcribe**: starts a transcript with `speaker_labels` and `language_detection`, giving AssemblyAI a signed link to download the media from (`src/media-link.ts`). The link opens that one episode without signing in, for an hour. The Worker doesn't send the file itself because a large one fails with a 413. AssemblyAI can't reach a laptop, so local dev does stream it to AssemblyAI's upload endpoint. No webhook: the next step polls.
 2. **poll**: checks the transcript every 15 seconds. When it's done, the words go to R2 as `episodes/<id>/transcript.json`.
 3. **highlights**: two Claude calls (`src/highlights.ts`). Claude picks chapters and up to 20 quotes from the numbered lines. Each quote is found word for word in the transcript and timed from the words. A reworded quote is dropped. The review sees only each quote's text, and the best 15 that stand alone and score 7 or more are kept.
 
@@ -48,7 +48,7 @@ Workers can't run ffmpeg, so cards and clips are drawn on a canvas. A clip plays
 
 ## Limits
 
-- Upload parts are 50 MB (Workers take bodies up to 100 MB), and files up to 2 GB, since AssemblyAI's upload endpoint stops at 2.2 GB. The API works out each part's exact size from the declared size and refuses any other, so nobody can declare a small file and send a big one.
+- Upload parts are 50 MB (Workers take bodies up to 100 MB), and files up to 2 GB: AssemblyAI downloads up to 5 GB from a link, but its upload endpoint, which local dev uses, stops at 2.2 GB. The API works out each part's exact size from the declared size and refuses any other, so nobody can declare a small file and send a big one.
 - Each person gets 5 finished uploads in a rolling 30 days, because we pay for the transcription. They're counted in the `uploads` table, which outlives a deleted episode. Uploads started in the last day hold a place too.
 - Episodes of about six hours fit in one Claude call.
 - Clips are 3 to 90 seconds. Cards have no limit.
