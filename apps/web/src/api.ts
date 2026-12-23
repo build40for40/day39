@@ -32,7 +32,7 @@ export interface Me {
 export async function me(): Promise<Me> {
   try {
     const response = await fetch(`${API}/me`);
-    if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) return { user: null, signIn: "off" };
+    if (!response.headers.get("content-type")?.includes("application/json")) return { user: null, signIn: "off" };
     return (await response.json()) as Me;
   } catch {
     return { user: null, signIn: "off" };
