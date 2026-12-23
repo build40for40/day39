@@ -51,7 +51,7 @@ const outputs = [
 </script>
 
 <template>
-  <div class="landing">
+  <div class="landing soundbite">
     <header class="bar">
       <div class="w bar-in">
         <a class="mark" href="/day39/" @click.prevent="go('/')"><Logo /> Soundbite</a>
@@ -72,11 +72,11 @@ const outputs = [
           <button class="primary big" @click="studio">Upload an episode</button>
           <a class="button big" href="#how">How it works</a>
         </div>
-        <p class="cap meta">Audio or video · Up to 2 GB · Built live in a day</p>
+        <p class="cap meta">Audio or video · Up to 2 GB · 5 uploads every 30 days</p>
       </div>
 
       <div class="stage" role="group" aria-label="A clip and a quote card made from one episode">
-        <Lines class="stage-lines" :count="36" :lit="5" />
+        <Lines class="stage-lines" :count="26" :lit="4" />
         <div class="stage-phone">
           <PhoneClip kind="video" :colour="PALETTE[5]" :show="SHOW" title="Selling the star" :quote="QUOTE" />
         </div>
@@ -261,27 +261,10 @@ const outputs = [
 
 <style scoped>
 .landing {
-  --night: #0d1013;
-  --ice: #cdeaff;
-  --light: #ffdc5c;
-  --bg: var(--night);
-  --panel: #151a1f;
-  --ink: #fff;
-  --muted: #aab4bd;
-  --line: rgba(205, 234, 255, 0.12);
-  --line-strong: rgba(205, 234, 255, 0.34);
-  --soft: rgba(205, 234, 255, 0.08);
-  --accent: var(--ice);
-  --accent-ink: var(--night);
   --gutter: 24px;
   min-height: 100vh;
   overflow-x: clip;
-  background: var(--night);
-  color: var(--ink);
-  font-family: "Geist Variable", system-ui, sans-serif;
   font-size: 16px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
 }
 
 .landing .cap,
@@ -294,7 +277,7 @@ const outputs = [
 }
 
 .landing b {
-  font-weight: 500;
+  font-weight: var(--weight-strong);
 }
 
 .w {
@@ -322,12 +305,12 @@ const outputs = [
 .mark {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
+  gap: 12px;
+  min-height: var(--touch);
   text-decoration: none;
-  font-weight: 500;
-  font-size: 17px;
-  letter-spacing: -0.01em;
+  font-weight: var(--weight-display);
+  font-size: 22px;
+  letter-spacing: var(--tracking-display);
 }
 
 .mark .logo {
@@ -342,13 +325,13 @@ const outputs = [
 .landing a.button {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 18px;
-  border-color: var(--line-strong);
-  border-radius: 8px;
+  min-height: var(--touch);
+  padding: 0 16px;
+  border: var(--outline) solid var(--ice);
+  border-radius: var(--radius-button);
   color: var(--ice);
   font-size: 15px;
-  font-weight: 500;
+  font-weight: var(--weight-strong);
   text-decoration: none;
 }
 
@@ -373,7 +356,6 @@ const outputs = [
 .landing a.big {
   min-height: 52px;
   padding: 0 20px;
-  font-size: 16px;
 }
 
 .label {
@@ -383,14 +365,14 @@ const outputs = [
 
 .display,
 .h2 {
-  font-weight: 300;
+  font-weight: var(--weight-display);
   text-wrap: balance;
 }
 
 .display {
   font-size: clamp(2.6rem, 5vw, 4.25rem);
   line-height: 1.02;
-  letter-spacing: -0.04em;
+  letter-spacing: var(--tracking-display);
 }
 
 .display span {
@@ -452,7 +434,7 @@ const outputs = [
   aspect-ratio: 1;
   margin: 0;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
   color: #fff;
   display: flex;
   flex-direction: column;
@@ -481,8 +463,8 @@ const outputs = [
   position: absolute;
   display: flex;
   gap: 8px;
-  padding: 9px 14px;
-  border-radius: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-button);
   background: var(--panel);
   border: 1px solid var(--line-strong);
   font-size: 14px;
@@ -516,9 +498,9 @@ const outputs = [
 }
 
 .h2 {
-  font-size: clamp(2.1rem, 4vw, 3.25rem);
-  line-height: 1.08;
-  letter-spacing: -0.035em;
+  font-size: clamp(2rem, 4vw, 2.5rem);
+  line-height: 1.1;
+  letter-spacing: var(--tracking-display);
 }
 
 .narrow {
@@ -534,7 +516,7 @@ const outputs = [
 
 .timeline {
   padding: 20px;
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
   background: var(--panel);
 }
 
@@ -548,7 +530,7 @@ const outputs = [
   position: absolute;
   top: 0;
   height: 100%;
-  padding: 0 10px;
+  padding: 0 8px;
   border-left: 1px solid var(--line-strong);
   font-size: 14px;
   line-height: 28px;
@@ -578,6 +560,7 @@ const outputs = [
 .tl-wave .marked {
   stroke-width: 1.5px;
   stroke-opacity: 1;
+  animation: brand-ice var(--glow-ice) ease-in-out infinite;
 }
 
 .tl-marks {
@@ -600,9 +583,10 @@ const outputs = [
   top: 0;
   bottom: 0;
   left: 56%;
-  width: 3px;
+  width: 2px;
   border-radius: 2px;
   background: var(--light);
+  animation: brand-light var(--glow-light) ease-in-out infinite;
   box-shadow:
     0 0 10px color-mix(in srgb, var(--light) 70%, transparent),
     0 0 36px color-mix(in srgb, var(--light) 45%, transparent);
@@ -621,21 +605,21 @@ const outputs = [
   display: flex;
   flex-direction: column;
   padding: 28px;
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
   background: var(--panel);
 }
 
 .n {
   font-size: 44px;
-  font-weight: 300;
+  font-weight: var(--weight-display);
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: var(--tracking-display);
 }
 
 .step h3 {
-  margin: 28px 0 10px;
+  margin: 28px 0 8px;
   font-size: 21px;
-  font-weight: 500;
+  font-weight: var(--weight-strong);
 }
 
 .step p {
@@ -646,7 +630,7 @@ const outputs = [
 .mini {
   margin-top: auto;
   padding: 16px;
-  border-radius: 8px;
+  border-radius: var(--radius-button);
   background: var(--night);
   font-size: 14px;
 }
@@ -654,13 +638,13 @@ const outputs = [
 .file {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .ext {
   font-size: 12px;
-  font-weight: 500;
-  padding: 2px 6px;
+  font-weight: var(--weight-strong);
+  padding: 2px 4px;
   border-radius: 4px;
   border: 1px solid var(--line-strong);
   color: var(--ice);
@@ -675,27 +659,28 @@ const outputs = [
 }
 
 .up {
-  height: 2px;
+  --lines: transparent 2px 7px;
+  height: 14px;
   margin: 16px 0;
-  background: var(--line);
+  background: repeating-linear-gradient(90deg, var(--unlit) 0 2px, var(--lines));
 }
 
 .up div {
   height: 100%;
   width: 64%;
-  background: var(--ice);
+  background: repeating-linear-gradient(90deg, var(--ice) 0 2px, var(--lines));
 }
 
 .kinds {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
+  gap: 4px 12px;
   color: var(--muted);
 }
 
 .picks {
   display: grid;
-  gap: 18px;
+  gap: 16px;
 }
 
 .pick {
@@ -713,7 +698,7 @@ const outputs = [
   display: flex;
   gap: 12px;
   align-items: center;
-  padding-bottom: 14px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
   line-height: 1.4;
 }
@@ -728,8 +713,8 @@ const outputs = [
 .apps {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  padding-top: 14px;
+  gap: 4px;
+  padding-top: 12px;
   text-align: center;
   font-size: 12px;
   color: var(--muted);
@@ -739,8 +724,8 @@ const outputs = [
   display: block;
   width: 44px;
   height: 44px;
-  margin: 0 auto 6px;
-  border-radius: 12px;
+  margin: 0 auto 4px;
+  border-radius: var(--radius-panel);
   background: var(--panel);
   border: 1px solid var(--line);
 }
@@ -773,7 +758,7 @@ const outputs = [
 }
 
 .pair figcaption {
-  margin-top: 18px;
+  margin-top: 16px;
   color: var(--muted);
   font-size: 15px;
 }
@@ -797,8 +782,8 @@ const outputs = [
 
 .rules dt {
   font-size: 18px;
-  font-weight: 500;
-  margin-bottom: 6px;
+  font-weight: var(--weight-strong);
+  margin-bottom: 4px;
 }
 
 .rules dd {
@@ -816,7 +801,7 @@ const outputs = [
 
 .fine li {
   padding: 24px;
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
   background: var(--panel);
   color: var(--muted);
 }
@@ -852,7 +837,7 @@ const outputs = [
 }
 
 .foot p {
-  margin: 0 0 10px;
+  margin: 0 0 8px;
 }
 
 .foot b {
@@ -953,7 +938,7 @@ const outputs = [
   }
 
   .pair {
-    gap: 14px;
+    gap: 12px;
   }
 
   .timeline {
@@ -961,7 +946,7 @@ const outputs = [
   }
 
   .tl-chapters span {
-    padding: 0 6px;
+    padding: 0 4px;
     font-size: 13px;
   }
 

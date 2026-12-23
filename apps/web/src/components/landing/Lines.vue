@@ -45,14 +45,14 @@ i {
 }
 
 .near {
-  width: 2px;
   box-shadow: 0 0 14px color-mix(in srgb, var(--ice) 45%, transparent);
+  animation: brand-ice var(--glow-ice) ease-in-out infinite;
 }
 
 .lit {
-  width: 3px;
-  translate: -1px;
+  width: 2px;
   background: var(--light);
+  animation: brand-light var(--glow-light) ease-in-out infinite;
   box-shadow:
     0 0 10px color-mix(in srgb, var(--light) 70%, transparent),
     0 0 44px color-mix(in srgb, var(--light) 45%, transparent);

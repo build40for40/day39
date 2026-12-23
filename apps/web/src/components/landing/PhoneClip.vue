@@ -64,8 +64,8 @@ const bars = Array.from({ length: 28 }, (_, i) => 0.3 + 0.7 * Math.abs(Math.sin(
   aspect-ratio: 9 / 18.5;
   border-radius: 34px;
   padding: 7px;
-  background: #151a1f;
-  border: 1px solid rgba(205, 234, 255, 0.22);
+  background: var(--panel);
+  border: 1px solid var(--unlit);
   box-shadow:
     0 30px 80px -20px rgba(0, 0, 0, 0.8),
     inset 0 0 0 1px rgba(0, 0, 0, 0.6);
