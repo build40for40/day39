@@ -1,5 +1,6 @@
 // Quote cards and clips, drawn in the browser on a canvas. The layout is
-// Archivo Black in white on one of six background colours, the same colour for a highlight's card and its clip.
+// Archivo Black in white on one of six background colours, the same colour for a highlight's card and its clip. A video clip
+// sits on a blurred copy of its own frame instead.
 import { buildCaptions, captionAt, MAX_CLIP_MS, MIN_CLIP_MS, PALETTE, type Word } from "@day39/core";
 
 const FONT = '"Archivo Black"';
@@ -199,6 +200,24 @@ export async function recordClip(input: ClipInput, onProgress: (fraction: number
 export const clipCaptions = (input: Pick<ClipInput, "words" | "startMs" | "endMs">) =>
   buildCaptions(input.words.filter((w) => w.end > input.startMs && w.start < input.endMs));
 
+// The pad blur behind a video clip: the same frame, cropped to fill 9:16, shrunk to a few pixels and stretched back up,
+// which blurs it cheaply enough to do every frame, then dimmed so the white text on top stays readable.
+let small: HTMLCanvasElement | undefined;
+function padBlur(ctx: CanvasRenderingContext2D, video: HTMLVideoElement) {
+  small ??= Object.assign(document.createElement("canvas"), { width: 54, height: 96 });
+  const s = small.getContext("2d")!;
+  // A few pixels over the edges, so the blur has picture to soften there and not the empty canvas.
+  const scale = Math.max(62 / video.videoWidth, 104 / video.videoHeight);
+  const w = video.videoWidth * scale;
+  const h = video.videoHeight * scale;
+  s.filter = "blur(1.5px)";
+  s.drawImage(video, (54 - w) / 2, (96 - h) / 2, w, h);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(small, 0, 0, 1080, 1920);
+  ctx.fillStyle = "rgba(0,0,0,0.4)";
+  ctx.fillRect(0, 0, 1080, 1920);
+}
+
 /**
  * One frame of a clip, at 1080x1920. The editor's live preview draws with this too, so what you see is what records.
  * Without an analyser (the preview before any sound has played) the waveform rests at a low, even height.
@@ -213,8 +232,12 @@ export function drawClipFrame(
   progress: number,
 ) {
   const W = 1080;
-  ctx.fillStyle = colourOf(input.colour);
-  ctx.fillRect(0, 0, W, 1920);
+  const video = input.layout === "video" && el instanceof HTMLVideoElement && el.videoWidth ? el : null;
+  if (video) padBlur(ctx, video);
+  else {
+    ctx.fillStyle = colourOf(input.colour);
+    ctx.fillRect(0, 0, W, 1920);
+  }
   ctx.textBaseline = "top";
 
   ctx.font = `500 36px ${UI_FONT}`;
@@ -225,11 +248,11 @@ export function drawClipFrame(
   const headerEnd = paragraph(ctx, input.header, 80, 214, 920, 68, 2);
 
   let captionTop = 1320;
-  if (input.layout === "video" && el instanceof HTMLVideoElement && el.videoWidth) {
+  if (video) {
     // The video full width, as it was shot, with the captions underneath.
-    const h = Math.round((W * el.videoHeight) / el.videoWidth);
+    const h = Math.round((W * video.videoHeight) / video.videoWidth);
     const top = Math.max(headerEnd + 60, Math.round(900 - h / 2));
-    ctx.drawImage(el, 0, top, W, h);
+    ctx.drawImage(video, 0, top, W, h);
     captionTop = top + h + 70;
   } else {
     // An audiogram: a white waveform of the audio playing now.
