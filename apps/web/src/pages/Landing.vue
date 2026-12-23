@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { PALETTE } from "@day39/core";
 import Logo from "../components/Logo.vue";
+import Lines from "../components/landing/Lines.vue";
 import PhoneClip from "../components/landing/PhoneClip.vue";
 import { go } from "../router.ts";
 
@@ -10,7 +11,7 @@ const studio = () => go("/studio");
 const SHOW = "Transfer Window Talk";
 const QUOTE = "Every club falls in love with a player at exactly the wrong moment.";
 
-// A waveform for the timeline band: 180 bars, the same every load.
+// A waveform for the timeline band: 180 lines, the same every load.
 const wave = Array.from({ length: 180 }, (_, i) => {
   const v = Math.abs(Math.sin(i * 0.37) * 0.6 + Math.sin(i * 1.91) * 0.3 + Math.sin(i * 0.07) * 0.25);
   return 0.12 + Math.min(1, v) * 0.88;
@@ -24,12 +25,14 @@ const chapters = [
 ];
 
 const marks = [
-  { from: 18, to: 24, colour: 0 },
-  { from: 31, to: 36, colour: 1 },
-  { from: 52, to: 60, colour: 2 },
-  { from: 66, to: 70, colour: 3 },
-  { from: 75, to: 80, colour: 4 },
+  { from: 18, to: 24 },
+  { from: 31, to: 36 },
+  { from: 52, to: 60 },
+  { from: 66, to: 70 },
+  { from: 75, to: 80 },
 ];
+
+const marked = (i: number) => marks.some((m) => i / 1.8 >= m.from && i / 1.8 <= m.to);
 
 const picks = [
   { t: "0:06", text: "Honestly? I would have sold him in January.", score: 9 },
@@ -53,7 +56,7 @@ const outputs = [
       <div class="w bar-in">
         <a class="mark" href="/day39/" @click.prevent="go('/')"><Logo /> Soundbite</a>
         <span class="cap day">Day 39 of 40 for 40</span>
-        <button class="light" @click="studio">Open the studio</button>
+        <button class="nav" @click="studio">Open the studio</button>
       </div>
     </header>
 
@@ -72,9 +75,10 @@ const outputs = [
         <p class="cap meta">Audio or video · Up to 2 GB · Built live in a day</p>
       </div>
 
-      <div class="stage" aria-label="A clip and a quote card made from one episode">
+      <div class="stage" role="group" aria-label="A clip and a quote card made from one episode">
+        <Lines class="stage-lines" :count="36" :lit="5" />
         <div class="stage-phone">
-          <PhoneClip kind="video" :colour="PALETTE[0]" :show="SHOW" title="Selling the star" :quote="QUOTE" />
+          <PhoneClip kind="video" :colour="PALETTE[5]" :show="SHOW" title="Selling the star" :quote="QUOTE" />
         </div>
         <figure class="card" :style="{ background: PALETTE[1] }">
           <span class="q">“</span>
@@ -82,14 +86,14 @@ const outputs = [
           <figcaption>{{ SHOW }} · The sporting director's job</figcaption>
         </figure>
         <div class="chip chip-a"><span class="cap">Chapter 3</span> 0:23 The sporting director's job</div>
-        <div class="chip chip-b"><span class="dot" /> 15 highlights found</div>
+        <div class="chip chip-b">15 highlights found</div>
       </div>
     </section>
 
     <section class="band" aria-labelledby="map">
       <div class="w">
         <div class="band-head">
-          <h2 id="map" class="h2">Every episode, <span>mapped.</span></h2>
+          <h2 id="map" class="h2">Every episode, mapped.</h2>
           <p class="body">
             Chapters, highlights and the transcript on one timeline. Drag a highlight's edge and it snaps to the nearest word. Drag across the empty lane
             to make your own.
@@ -104,17 +108,15 @@ const outputs = [
               >{{ c.title }}</span
             >
           </div>
-          <svg class="tl-wave" viewBox="0 0 900 100" preserveAspectRatio="none">
-            <rect v-for="(h, i) in wave" :key="i" :x="i * 5" :y="50 - h * 46" width="3" :height="h * 92" rx="1.5" />
-          </svg>
-          <div class="tl-marks">
-            <span
-              v-for="m in marks"
-              :key="m.from"
-              :style="{ left: `${m.from}%`, width: `${m.to - m.from}%`, '--c': PALETTE[m.colour] }"
-            />
+          <div class="tl-body">
+            <svg class="tl-wave" viewBox="0 0 900 100" preserveAspectRatio="none">
+              <line v-for="(h, i) in wave" :key="i" :class="{ marked: marked(i) }" :x1="i * 5 + 2" :x2="i * 5 + 2" :y1="50 - h * 46" :y2="50 + h * 46" />
+            </svg>
+            <div class="tl-marks">
+              <span v-for="m in marks" :key="m.from" :style="{ left: `${m.from}%`, width: `${m.to - m.from}%` }" />
+            </div>
+            <div class="playhead" />
           </div>
-          <div class="playhead" />
         </div>
       </div>
     </section>
@@ -122,7 +124,7 @@ const outputs = [
     <section id="how" class="w section" aria-labelledby="how-title">
       <p class="cap label">How it works</p>
       <div class="split">
-        <h2 id="how-title" class="h2">Upload it. Claude listens. <span>You post.</span></h2>
+        <h2 id="how-title" class="h2">Upload it. Claude listens. You post.</h2>
         <p class="body">
           The slow part of a podcast is everything after you stop recording. Soundbite does the first pass in the time it takes to make a coffee, and you
           keep the final say on every clip.
@@ -166,7 +168,7 @@ const outputs = [
           <p>Retime, rewrite or delete anything, or make your own from the transcript. Share through your phone, or download everything.</p>
           <div class="mini share">
             <div class="sheet-file">
-              <span class="thumb" :style="{ background: PALETTE[2] }" />
+              <span class="thumb" :style="{ background: PALETTE[5] }" />
               <span><b>clip-03.mp4</b><br /><span class="muted">0:14 · with captions</span></span>
             </div>
             <div class="apps">
@@ -183,7 +185,7 @@ const outputs = [
     <section class="w section kinds-grid" aria-labelledby="kinds-title">
       <div>
         <p class="cap label">Audio or video</p>
-        <h2 id="kinds-title" class="h2">Filmed it? <span>Clips with your faces.</span> Didn't? <span>Audiograms.</span></h2>
+        <h2 id="kinds-title" class="h2">Filmed it? Clips with your faces. Didn't? Audiograms.</h2>
         <p class="body kinds-body">
           A video episode gives clips of the video itself with captions underneath. An audio-only show gets a moving waveform instead. Both carry the same
           captions, timed to the word.
@@ -191,18 +193,17 @@ const outputs = [
       </div>
       <div class="pair">
         <figure>
-          <div class="pair-phone"><PhoneClip kind="video" :colour="PALETTE[3]" :show="SHOW" title="Selling the star" :quote="QUOTE" :pace="1000" /></div>
+          <div class="pair-phone"><PhoneClip kind="video" :colour="PALETTE[5]" :show="SHOW" title="Selling the star" :quote="QUOTE" :at="1" /></div>
           <figcaption><b>Video in</b> The video, full width, captions below.</figcaption>
         </figure>
         <figure>
           <div class="pair-phone">
             <PhoneClip
               kind="audio"
-              :colour="PALETTE[4]"
+              :colour="PALETTE[1]"
               :show="SHOW"
               title="The sporting director's job"
               quote="Sell the player everyone wants, and buy the one nobody has noticed."
-              :pace="1000"
             />
           </div>
           <figcaption><b>Audio in</b> An audiogram that moves with the voice.</figcaption>
@@ -213,7 +214,7 @@ const outputs = [
     <section class="w section" aria-labelledby="get-title">
       <p class="cap label">What you get</p>
       <div class="split">
-        <h2 id="get-title" class="h2">Everything an episode needs <span>to travel.</span></h2>
+        <h2 id="get-title" class="h2">Everything an episode needs to travel.</h2>
         <p class="body">Make the clips you want, then take it all with you. Nothing is locked in here.</p>
       </div>
       <dl class="rules">
@@ -226,7 +227,7 @@ const outputs = [
 
     <section class="w section" aria-labelledby="fine-title">
       <p class="cap label">The fine print</p>
-      <h2 id="fine-title" class="h2 narrow">You press post. <span>Always.</span></h2>
+      <h2 id="fine-title" class="h2 narrow">You press post. Always.</h2>
       <ul class="fine">
         <li><b>Nothing is posted for you.</b> Sharing opens your phone's share sheet, so you pick the app and write the caption.</li>
         <li>
@@ -237,8 +238,11 @@ const outputs = [
     </section>
 
     <section class="w end">
-      <h2 class="display small-display">Got an episode out <span>this week?</span></h2>
-      <button class="primary big" @click="studio">Upload it</button>
+      <div class="end-copy">
+        <h2 class="display small-display">Got an episode out this week?</h2>
+        <button class="primary big" @click="studio">Upload it</button>
+      </div>
+      <div class="end-lines"><Lines :count="26" :lit="16" /></div>
     </section>
 
     <footer class="foot">
@@ -257,23 +261,54 @@ const outputs = [
 
 <style scoped>
 .landing {
-  font-size: 16px;
+  --night: #0d1013;
+  --ice: #cdeaff;
+  --light: #ffdc5c;
+  --bg: var(--night);
+  --panel: #151a1f;
+  --ink: #fff;
+  --muted: #aab4bd;
+  --line: rgba(205, 234, 255, 0.12);
+  --line-strong: rgba(205, 234, 255, 0.34);
+  --soft: rgba(205, 234, 255, 0.08);
+  --accent: var(--ice);
+  --accent-ink: var(--night);
+  --gutter: 24px;
+  min-height: 100vh;
   overflow-x: clip;
+  background: var(--night);
+  color: var(--ink);
+  font-family: "Geist Variable", system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.landing .cap,
+.landing .mono {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.landing b {
+  font-weight: 500;
 }
 
 .w {
   width: 100%;
   max-width: 1160px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 var(--gutter);
 }
 
 .bar {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: rgba(11, 11, 12, 0.72);
-  backdrop-filter: blur(14px);
+  background: var(--night);
   border-bottom: 1px solid var(--line);
 }
 
@@ -281,68 +316,97 @@ const outputs = [
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 64px;
+  height: 68px;
 }
 
 .mark {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
+  min-height: 44px;
   text-decoration: none;
-  font-weight: 800;
-  font-stretch: 115%;
+  font-weight: 500;
   font-size: 17px;
   letter-spacing: -0.01em;
+}
+
+.mark .logo {
+  color: var(--ice);
 }
 
 .day {
   color: var(--muted);
 }
 
-.big {
-  padding: 13px 24px;
+.landing button,
+.landing a.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-color: var(--line-strong);
+  border-radius: 8px;
+  color: var(--ice);
   font-size: 15px;
-}
-
-a.button {
-  display: inline-block;
+  font-weight: 500;
   text-decoration: none;
 }
 
-a.button:hover {
+.landing button:hover:not(:disabled),
+.landing a.button:hover {
+  border-color: var(--ice);
   background: var(--soft);
 }
 
-.label {
-  color: var(--accent);
-  margin: 0 0 18px;
+.landing button.primary {
+  border-color: var(--ice);
+  background: var(--ice);
+  color: var(--night);
 }
 
-.display {
-  font-family: var(--display);
-  font-weight: 800;
-  font-stretch: 118%;
-  font-size: clamp(2.8rem, 6.6vw, 5.4rem);
-  line-height: 0.98;
-  letter-spacing: -0.035em;
+.landing button.primary:hover:not(:disabled) {
+  border-color: #fff;
+  background: #fff;
+}
+
+.landing button.big,
+.landing a.big {
+  min-height: 52px;
+  padding: 0 20px;
+  font-size: 16px;
+}
+
+.label {
+  margin: 0 0 20px;
+  color: var(--muted);
+}
+
+.display,
+.h2 {
+  font-weight: 300;
   text-wrap: balance;
 }
 
-.display span,
-.h2 span {
-  color: var(--faint);
+.display {
+  font-size: clamp(2.6rem, 5vw, 4.25rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+
+.display span {
+  display: block;
 }
 
 .hero {
   display: grid;
-  gap: 56px;
-  padding-top: 72px;
+  gap: 48px;
+  padding-top: 64px;
   padding-bottom: 96px;
   align-items: center;
 }
 
 .lede {
-  margin: 26px 0 0;
+  margin: 28px 0 0;
   max-width: 34rem;
   color: var(--muted);
   font-size: 18px;
@@ -353,43 +417,46 @@ a.button:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 34px;
+  margin-top: 36px;
 }
 
 .meta {
-  margin: 26px 0 0;
-  color: var(--faint);
+  margin: 24px 0 0;
+  color: var(--muted);
 }
 
-/* The hero's product shot: a phone playing a clip, a quote card leaning on it, two labels. */
 .stage {
   position: relative;
-  width: min(100%, 480px);
+  --lit-end: 40%;
+  width: min(100%, 440px);
+  height: 520px;
   margin: 0 auto;
-  aspect-ratio: 1 / 1.08;
+}
+
+.stage-lines {
+  inset: 0 calc(-1 * var(--gutter));
 }
 
 .stage-phone {
   position: absolute;
-  right: 6%;
-  top: 0;
-  width: 50%;
+  right: 0;
+  top: 56px;
+  width: min(210px, 62%);
 }
 
 .card {
   position: absolute;
   left: 0;
-  bottom: 6%;
-  width: 52%;
+  bottom: 90px;
+  width: min(150px, 44%);
   aspect-ratio: 1;
   margin: 0;
-  padding: 7%;
-  border-radius: 14px;
+  padding: 16px;
+  border-radius: 12px;
   color: #fff;
   display: flex;
   flex-direction: column;
-  rotate: -5deg;
-  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 24px 48px -16px #000;
   container-type: inline-size;
 }
 
@@ -405,75 +472,57 @@ a.button:hover {
 }
 
 .card figcaption {
-  font-size: 4.2cqi;
+  font-family: "Archivo Variable", sans-serif;
+  font-size: max(4.6cqi, 10px);
   opacity: 0.8;
 }
 
 .chip {
   position: absolute;
   display: flex;
-  align-items: center;
   gap: 8px;
   padding: 9px 14px;
-  border-radius: 999px;
-  background: rgba(28, 28, 31, 0.86);
-  backdrop-filter: blur(10px);
+  border-radius: 8px;
+  background: var(--panel);
   border: 1px solid var(--line-strong);
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
-  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.7);
 }
 
 .chip .cap {
-  color: var(--accent);
+  color: var(--muted);
 }
 
 .chip-a {
-  left: 2%;
-  top: 14%;
+  right: 0;
+  bottom: 0;
 }
 
 .chip-b {
   right: 0;
-  bottom: 2%;
+  top: 0;
 }
 
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ok);
-}
-
-/* The timeline band. */
 .band {
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  background: linear-gradient(180deg, #101012, var(--bg));
-  padding: 80px 0;
+  padding: 144px 0 0;
 }
 
 .band-head,
 .split {
   display: grid;
-  gap: 18px 56px;
+  gap: 20px 56px;
   align-items: end;
-  margin-bottom: 44px;
+  margin-bottom: 48px;
 }
 
 .h2 {
-  font-family: var(--display);
-  font-weight: 800;
-  font-stretch: 112%;
-  font-size: clamp(2rem, 4.4vw, 3.4rem);
-  line-height: 1.02;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
+  font-size: clamp(2.1rem, 4vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
 }
 
 .narrow {
-  max-width: 14ch;
-  margin-bottom: 36px;
+  margin-bottom: 40px;
 }
 
 .body {
@@ -484,89 +533,85 @@ a.button:hover {
 }
 
 .timeline {
-  position: relative;
-  padding: 16px;
-  border-radius: 18px;
+  padding: 20px;
+  border-radius: 12px;
   background: var(--panel);
-  border: 1px solid var(--line);
-  overflow: hidden;
 }
 
 .tl-chapters {
   position: relative;
-  height: 30px;
+  height: 28px;
+  margin-bottom: 20px;
 }
 
 .tl-chapters span {
   position: absolute;
   top: 0;
-  height: 26px;
+  height: 100%;
   padding: 0 10px;
-  display: flex;
-  align-items: center;
-  border-left: 2px solid var(--line-strong);
-  background: rgba(255, 255, 255, 0.03);
-  font-size: 12px;
+  border-left: 1px solid var(--line-strong);
+  font-size: 14px;
+  line-height: 28px;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.tl-body {
+  position: relative;
+}
+
 .tl-wave {
   display: block;
   width: 100%;
-  height: 110px;
-  margin: 8px 0;
-  fill: rgba(242, 240, 234, 0.22);
+  height: 180px;
+}
+
+.tl-wave line {
+  stroke: var(--ice);
+  stroke-width: 1px;
+  stroke-opacity: 0.3;
+  vector-effect: non-scaling-stroke;
+}
+
+.tl-wave .marked {
+  stroke-width: 1.5px;
+  stroke-opacity: 1;
 }
 
 .tl-marks {
   position: relative;
-  height: 30px;
+  height: 32px;
+  margin-top: 16px;
 }
 
 .tl-marks span {
   position: absolute;
   top: 0;
   height: 100%;
-  border-radius: 6px;
-  background: var(--c);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  border: solid var(--ice);
+  border-width: 0 2px;
+  background: var(--soft);
 }
 
 .playhead {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 2px;
-  background: var(--accent);
-  left: 16px;
-  animation: play 16s linear infinite;
-}
-
-.playhead::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -5px;
-  width: 12px;
-  height: 12px;
-  border-radius: 0 0 6px 6px;
-  background: var(--accent);
-}
-
-@keyframes play {
-  to {
-    left: calc(100% - 18px);
-  }
+  left: 56%;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--light);
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--light) 70%, transparent),
+    0 0 36px color-mix(in srgb, var(--light) 45%, transparent);
 }
 
 .section {
-  padding-top: 112px;
+  padding-top: 144px;
 }
 
-/* How it works. */
 .steps {
   display: grid;
   gap: 16px;
@@ -576,36 +621,34 @@ a.button:hover {
   display: flex;
   flex-direction: column;
   padding: 28px;
-  border-radius: 24px;
+  border-radius: 12px;
   background: var(--panel);
-  border: 1px solid var(--line);
 }
 
 .n {
-  font-family: var(--mono);
-  color: var(--accent);
-  font-size: 13px;
+  font-size: 44px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.03em;
 }
 
 .step h3 {
-  margin: 14px 0 10px;
-  font-size: 24px;
-  font-stretch: 108%;
-  font-weight: 750;
+  margin: 28px 0 10px;
+  font-size: 21px;
+  font-weight: 500;
 }
 
 .step p {
-  margin: 0 0 24px;
+  margin: 0 0 28px;
   color: var(--muted);
 }
 
 .mini {
   margin-top: auto;
   padding: 16px;
-  border-radius: 14px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  font-size: 13px;
+  border-radius: 8px;
+  background: var(--night);
+  font-size: 14px;
 }
 
 .file {
@@ -615,13 +658,12 @@ a.button:hover {
 }
 
 .ext {
-  font-family: var(--mono);
-  font-size: 10px;
-  padding: 4px 6px;
-  border-radius: 5px;
-  background: var(--accent);
-  color: var(--accent-ink);
+  font-size: 12px;
   font-weight: 500;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--line-strong);
+  color: var(--ice);
 }
 
 .fname {
@@ -633,59 +675,38 @@ a.button:hover {
 }
 
 .up {
-  height: 4px;
-  margin: 14px 0;
-  border-radius: 99px;
-  background: var(--soft);
-  overflow: hidden;
+  height: 2px;
+  margin: 16px 0;
+  background: var(--line);
 }
 
 .up div {
   height: 100%;
   width: 64%;
-  background: var(--ink);
+  background: var(--ice);
 }
 
 .kinds {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-}
-
-.kinds span {
-  font-family: var(--mono);
-  font-size: 11px;
-  padding: 3px 8px;
-  border-radius: 99px;
-  border: 1px solid var(--line-strong);
+  gap: 4px 14px;
   color: var(--muted);
 }
 
 .picks {
   display: grid;
-  gap: 2px;
-  padding: 6px;
+  gap: 18px;
 }
 
 .pick {
   display: grid;
   grid-template-columns: auto 1fr auto;
-  gap: 10px;
+  gap: 12px;
   align-items: start;
-  padding: 9px 10px;
-  border-radius: 9px;
-}
-
-.pick:nth-child(2) {
-  background: var(--raised);
 }
 
 .ptext {
-  line-height: 1.35;
-}
-
-.score {
-  color: var(--ok);
+  line-height: 1.4;
 }
 
 .sheet-file {
@@ -694,7 +715,7 @@ a.button:hover {
   align-items: center;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--line);
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 .thumb {
@@ -710,7 +731,7 @@ a.button:hover {
   gap: 6px;
   padding-top: 14px;
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -720,20 +741,19 @@ a.button:hover {
   height: 44px;
   margin: 0 auto 6px;
   border-radius: 12px;
-  background: var(--raised);
+  background: var(--panel);
   border: 1px solid var(--line);
 }
 
 .apps i.more {
   background:
-    radial-gradient(circle, var(--muted) 2px, transparent 2.5px) 10px 50% / 12px 12px repeat-x,
-    var(--raised);
+    radial-gradient(circle, var(--muted) 2px, transparent 2.5px) 3px 50% / 12px 12px repeat-x,
+    var(--panel);
 }
 
-/* Audio or video. */
 .kinds-grid {
   display: grid;
-  gap: 48px;
+  gap: 56px;
   align-items: center;
 }
 
@@ -744,7 +764,7 @@ a.button:hover {
 .pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  gap: 24px;
   max-width: 520px;
 }
 
@@ -752,14 +772,10 @@ a.button:hover {
   margin: 0;
 }
 
-.pair-phone {
-  max-width: 280px;
-}
-
 .pair figcaption {
-  margin-top: 16px;
+  margin-top: 18px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .pair figcaption b {
@@ -768,7 +784,6 @@ a.button:hover {
   font-size: 16px;
 }
 
-/* What you get. */
 .rules {
   display: grid;
   gap: 0 56px;
@@ -776,13 +791,13 @@ a.button:hover {
 }
 
 .rules div {
-  padding: 22px 0;
+  padding: 24px 0;
   border-top: 1px solid var(--line);
 }
 
 .rules dt {
-  font-size: 19px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 500;
   margin-bottom: 6px;
 }
 
@@ -800,10 +815,9 @@ a.button:hover {
 }
 
 .fine li {
-  padding: 22px 24px;
-  border-radius: 18px;
+  padding: 24px;
+  border-radius: 12px;
   background: var(--panel);
-  border: 1px solid var(--line);
   color: var(--muted);
 }
 
@@ -812,23 +826,29 @@ a.button:hover {
 }
 
 .end {
-  padding-top: 140px;
-  padding-bottom: 140px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 32px;
+  display: grid;
+  gap: 64px;
+  padding-top: 160px;
+  padding-bottom: 120px;
+  align-items: center;
 }
 
 .small-display {
-  font-size: clamp(2.4rem, 5.6vw, 4.6rem);
+  margin-bottom: 36px;
+  font-size: clamp(2.5rem, 5vw, 4rem);
+}
+
+.end-lines {
+  position: relative;
+  height: 280px;
+  margin: 0 calc(-1 * var(--gutter));
 }
 
 .foot {
   border-top: 1px solid var(--line);
-  padding: 36px 0 56px;
+  padding: 40px 0 56px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .foot p {
@@ -839,18 +859,27 @@ a.button:hover {
   color: var(--ink);
 }
 
+.foot a {
+  color: var(--ice);
+  text-underline-offset: 3px;
+}
+
+.foot a:hover {
+  color: #fff;
+}
+
 .foot nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
-  margin-top: 16px;
+  gap: 0 24px;
+  margin-top: 12px;
+}
+
+.foot nav a {
+  line-height: 44px;
 }
 
 @media (min-width: 760px) {
-  .steps {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
   .rules {
     grid-template-columns: 1fr 1fr;
   }
@@ -863,8 +892,21 @@ a.button:hover {
 @media (min-width: 960px) {
   .hero {
     grid-template-columns: 1.1fr 1fr;
-    padding-top: 96px;
+    padding-top: 56px;
     padding-bottom: 120px;
+  }
+
+  .stage {
+    width: 100%;
+  }
+
+  .stage-lines {
+    right: min(-1 * var(--gutter), (1160px - 100vw) / 2 - var(--gutter));
+    left: 0;
+  }
+
+  .steps {
+    grid-template-columns: repeat(3, 1fr);
   }
 
   .band-head,
@@ -872,12 +914,36 @@ a.button:hover {
     grid-template-columns: 1.2fr 1fr;
   }
 
-  .kinds-grid {
+  .kinds-grid,
+  .end {
     grid-template-columns: 1fr 1fr;
   }
 
   .pair {
     margin-left: auto;
+  }
+
+  .end-lines {
+    height: 420px;
+    margin: 0 min(-1 * var(--gutter), (1160px - 100vw) / 2 - var(--gutter)) 0 0;
+  }
+}
+
+@media (min-width: 1160px) {
+  .stage {
+    height: 620px;
+  }
+
+  .stage-phone {
+    right: 24px;
+    top: 58px;
+    width: 250px;
+  }
+
+  .card {
+    left: 14px;
+    bottom: 72px;
+    width: 230px;
   }
 }
 
@@ -887,14 +953,20 @@ a.button:hover {
   }
 
   .pair {
-    gap: 12px;
+    gap: 14px;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .playhead {
-    animation: none;
-    left: 38%;
+  .timeline {
+    padding: 16px;
+  }
+
+  .tl-chapters span {
+    padding: 0 6px;
+    font-size: 13px;
+  }
+
+  .tl-wave line:not(:nth-child(3n)) {
+    display: none;
   }
 }
 </style>

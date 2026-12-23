@@ -1,0 +1,60 @@
+<script setup lang="ts">
+const props = defineProps<{
+  count: number;
+  /** Which line is the moment worth posting. */
+  lit: number;
+}>();
+
+const lines = Array.from({ length: props.count }, (_, i) => {
+  const near = Math.abs(Math.sin(i * 2.3 + 0.8));
+  const lit = i === props.lit;
+  return {
+    lit,
+    near: near > 0.8,
+    left: ((i + 0.5 + (lit ? 0 : Math.sin(i * 4.1) * 0.26)) / props.count) * 100,
+    top: lit ? 0 : 4 + 26 * Math.abs(Math.sin(i * 1.3)),
+    bottom: lit ? "var(--lit-end, 0%)" : `${4 + 30 * Math.abs(Math.cos(i * 1.9))}%`,
+    opacity: lit ? 1 : 0.24 + 0.66 * near * near,
+  };
+});
+</script>
+
+<template>
+  <div class="lines" aria-hidden="true">
+    <i
+      v-for="(l, i) in lines"
+      :key="i"
+      :class="{ near: l.near, lit: l.lit }"
+      :style="{ left: `${l.left}%`, top: `${l.top}%`, bottom: l.bottom, opacity: l.opacity }"
+    />
+  </div>
+</template>
+
+<style scoped>
+.lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+i {
+  position: absolute;
+  width: 1px;
+  border-radius: 2px;
+  background: var(--ice);
+}
+
+.near {
+  width: 2px;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--ice) 45%, transparent);
+}
+
+.lit {
+  width: 3px;
+  translate: -1px;
+  background: var(--light);
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--light) 70%, transparent),
+    0 0 44px color-mix(in srgb, var(--light) 45%, transparent);
+}
+</style>
