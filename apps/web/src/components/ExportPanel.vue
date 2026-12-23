@@ -107,7 +107,7 @@ async function cards() {
       </label>
       <div class="row">
         <button class="small primary" :disabled="!words.length || !!busy" @click="everything">Download everything (ZIP)</button>
-        <a class="small muted" :href="editor.src" download>Original file</a>
+        <a class="small link" :href="editor.src" download>Original file</a>
       </div>
       <p v-if="busy" class="small">{{ busy }}</p>
     </section>
@@ -124,16 +124,22 @@ async function cards() {
 <style scoped>
 .export {
   display: grid;
-  gap: 18px;
+  gap: 16px;
 }
 
 section {
   display: grid;
-  gap: 6px;
+  gap: 8px;
+}
+
+section + section {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
 }
 
 h3 {
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: var(--weight-strong);
 }
 
 p {
@@ -142,5 +148,14 @@ p {
 
 .row {
   flex-wrap: wrap;
+}
+
+.link {
+  color: var(--ice);
+  text-underline-offset: 3px;
+}
+
+.link:hover {
+  color: var(--white);
 }
 </style>

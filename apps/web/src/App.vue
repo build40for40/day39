@@ -32,10 +32,10 @@ onMounted(async () => (session.value = await me()));
         <Logo class="gate-logo" />
         <h1>Sign in to the studio</h1>
         <p class="muted">Your episodes, highlights and clips are kept under your account, so only you can see and change them.</p>
-        <a v-if="session.signIn !== 'off'" href="/day39/api/auth/login"><button class="primary wide">Sign in</button></a>
+        <a v-if="session.signIn !== 'off'" class="button primary wide" href="/day39/api/auth/login">Sign in</a>
         <p v-else class="notice">Sign-in isn't set up here yet. Add the WorkOS secrets, or set DEV_SIGN_IN=1 in workers/api/.dev.vars for local use.</p>
         <p v-if="session.signIn === 'local'" class="muted small">Local sign-in: you'll be signed in as one local user, for trying this on your machine.</p>
-        <a class="muted small back" href="/day39/" @click.prevent="go('/')">← What is Soundbite?</a>
+        <a class="back" href="/day39/" @click.prevent="go('/')">← What is Soundbite?</a>
       </div>
     </main>
 
@@ -51,29 +51,30 @@ onMounted(async () => (session.value = await me()));
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: 14px;
-  height: 56px;
+  gap: 16px;
+  height: 64px;
   padding: 0 24px;
   border-bottom: 1px solid var(--line);
-  background: rgba(11, 11, 12, 0.8);
-  backdrop-filter: blur(14px);
+  background: var(--night);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 9px;
-  font-weight: 800;
-  font-stretch: 115%;
-  font-size: 16px;
+  gap: 12px;
+  min-height: var(--touch);
+  font-weight: var(--weight-display);
+  font-size: 22px;
+  letter-spacing: var(--tracking-display);
   text-decoration: none;
 }
 
 .crumb {
   color: var(--muted);
   text-decoration: none;
-  padding-left: 14px;
-  border-left: 1px solid var(--line-strong);
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+  line-height: var(--touch);
 }
 
 .crumb:hover {
@@ -87,25 +88,25 @@ onMounted(async () => (session.value = await me()));
 .signin {
   display: grid;
   place-items: center;
-  min-height: calc(100vh - 56px);
-  padding: 24px;
+  min-height: calc(100vh - 64px);
+  padding: 24px 16px;
 }
 
 .gate {
   width: min(100%, 420px);
   padding: 36px 32px 28px;
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 
 .gate-logo {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
 }
 
 .gate h1 {
-  font-size: 28px;
-  margin-top: 6px;
+  font-size: 32px;
+  margin-top: 4px;
 }
 
 .gate p {
@@ -113,17 +114,39 @@ onMounted(async () => (session.value = await me()));
 }
 
 .wide {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
-  padding: 11px;
+  min-height: var(--touch);
+  padding: 0 16px;
   font-size: 15px;
+  text-decoration: none;
 }
 
 .back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  color: var(--ice);
+  font-size: 14px;
   text-decoration: none;
-  margin-top: 6px;
+}
+
+.back:hover {
+  color: var(--white);
 }
 
 @media (max-width: 560px) {
+  .top {
+    padding: 0 16px;
+    gap: 12px;
+  }
+
+  .crumb {
+    padding-left: 12px;
+  }
+
   .who {
     display: none;
   }

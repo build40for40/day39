@@ -6,7 +6,6 @@ import type { Highlight } from "@day39/core";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { MIN_RANGE_MS, useEditor } from "../lib/editor.ts";
 import { seconds, time } from "../lib/format.ts";
-import { colourOf } from "../lib/render.ts";
 
 const editor = useEditor();
 const lane = ref<HTMLElement | null>(null);
@@ -298,7 +297,7 @@ function addAtPlayhead() {
           :key="h.id"
           class="mark"
           :class="{ selected: h.id === editor.selectedId.value }"
-          :style="{ left: pct(h.startMs), width: `max(3px, ${pct(h.endMs - h.startMs)})`, background: colourOf(h.colour) }"
+          :style="{ left: pct(h.startMs), width: `max(3px, ${pct(h.endMs - h.startMs)})` }"
           :title="h.text"
         />
       </div>
@@ -342,7 +341,7 @@ function addAtPlayhead() {
         :key="h.id"
         class="span"
         :class="{ selected: h.id === editor.selectedId.value }"
-        :style="{ left: vx(shown(h).startMs), width: vw(shown(h).startMs, shown(h).endMs), '--c': colourOf(h.colour) }"
+        :style="{ left: vx(shown(h).startMs), width: vw(shown(h).startMs, shown(h).endMs) }"
         :title="h.text"
         @pointerdown.stop="editor.select(h.id)"
       >
@@ -381,16 +380,16 @@ function addAtPlayhead() {
 <style scoped>
 .timeline {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   user-select: none;
   flex: none;
 }
 
 .overview {
   position: relative;
-  height: 30px;
-  border-radius: 8px;
-  background: var(--panel);
+  height: 32px;
+  border-radius: var(--radius-button);
+  background: var(--deep);
   border: 1px solid var(--line);
   overflow: hidden;
   cursor: pointer;
@@ -413,16 +412,16 @@ function addAtPlayhead() {
   position: absolute;
   top: 0;
   bottom: 0;
-  background: rgba(242, 240, 234, 0.04);
-  border-right: 1px solid var(--bg);
+  background: transparent;
+  border-right: 1px solid var(--line);
 }
 
 .chapter.odd {
-  background: rgba(242, 240, 234, 0.08);
+  background: color-mix(in srgb, var(--ice) 4%, transparent);
 }
 
 .marks {
-  top: 9px;
+  top: 10px;
   height: 12px;
 }
 
@@ -431,12 +430,12 @@ function addAtPlayhead() {
   top: 0;
   bottom: 0;
   border-radius: 2px;
-  opacity: 0.9;
+  background: color-mix(in srgb, var(--ice) 45%, transparent);
 }
 
 .mark.selected {
-  opacity: 1;
-  outline: 2px solid var(--ink);
+  background: var(--ice);
+  outline: 1px solid var(--white);
   outline-offset: 1px;
 }
 
@@ -444,8 +443,8 @@ function addAtPlayhead() {
   position: absolute;
   top: 0;
   bottom: 0;
-  background: rgba(242, 240, 234, 0.08);
-  border: 1.5px solid rgba(242, 240, 234, 0.6);
+  background: var(--soft);
+  border: var(--outline) solid var(--ice);
   border-radius: 6px;
   cursor: grab;
 }
@@ -474,44 +473,45 @@ function addAtPlayhead() {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--accent);
+  width: 1.5px;
+  margin-left: -0.75px;
+  background: var(--ice);
   pointer-events: none;
 }
 
-.lollipop::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -5px;
-  width: 12px;
-  height: 12px;
-  border-radius: 0 0 6px 6px;
-  background: var(--accent);
+.lollipop {
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--light);
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--light) 70%, transparent),
+    0 0 28px color-mix(in srgb, var(--light) 45%, transparent);
 }
 
 .zoom-bar {
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .zoom {
   display: flex;
   gap: 2px;
   padding: 2px;
-  border-radius: 999px;
+  border-radius: var(--radius-button);
+  background: var(--panel);
   border: 1px solid var(--line);
 }
 
 .zoom button {
-  padding: 3px 10px;
+  padding: 4px 10px;
 }
 
 .lane {
   position: relative;
   height: 112px;
-  border-radius: 8px;
-  background: var(--panel);
+  border-radius: var(--radius-panel);
+  background: var(--deep);
   border: 1px solid var(--line);
   overflow: hidden;
   cursor: crosshair;
@@ -523,21 +523,20 @@ function addAtPlayhead() {
   top: 0;
   left: 0;
   right: 0;
-  height: 22px;
+  height: 24px;
   border-bottom: 1px solid var(--line);
   cursor: ew-resize;
-  background: rgba(0, 0, 0, 0.18);
+  background: var(--panel);
 }
 
 .tick {
   position: absolute;
   top: 0;
   bottom: 0;
-  padding: 4px 0 0 5px;
-  border-left: 1px solid var(--line-strong);
-  font-family: var(--mono);
-  font-size: 10px;
-  color: var(--faint);
+  padding: 4px 0 0 6px;
+  border-left: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--muted);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -547,7 +546,7 @@ function addAtPlayhead() {
   top: 24px;
   left: 0;
   right: 0;
-  height: 18px;
+  height: 20px;
   pointer-events: none;
 }
 
@@ -555,13 +554,13 @@ function addAtPlayhead() {
   position: absolute;
   top: 0;
   bottom: 0;
-  border-left: 2px solid var(--line-strong);
-  background: rgba(242, 240, 234, 0.04);
+  border-left: 1px solid var(--line-strong);
+  background: color-mix(in srgb, var(--ice) 2%, transparent);
   overflow: hidden;
 }
 
 .lane-chapter.odd {
-  background: rgba(242, 240, 234, 0.07);
+  background: color-mix(in srgb, var(--ice) 5%, transparent);
 }
 
 .lane-chapter span {
@@ -578,7 +577,8 @@ function addAtPlayhead() {
   position: absolute;
   top: 46px;
   font-size: 11px;
-  color: var(--faint);
+  color: var(--muted);
+  opacity: 0.72;
   white-space: nowrap;
   pointer-events: none;
 }
@@ -587,21 +587,26 @@ function addAtPlayhead() {
   position: absolute;
   top: 64px;
   bottom: 8px;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--c) 62%, var(--panel));
-  border: 1px solid color-mix(in srgb, var(--c) 70%, transparent);
+  border-radius: 4px;
+  background: var(--soft);
+  border: 1px solid color-mix(in srgb, var(--ice) 45%, transparent);
+  border-left: 2px solid var(--ice);
+  border-right: 2px solid var(--ice);
   cursor: pointer;
 }
 
 .span.selected {
-  background: color-mix(in srgb, var(--c) 85%, var(--panel));
-  border: 2px solid var(--c);
+  background: color-mix(in srgb, var(--ice) 20%, transparent);
+  border: var(--outline) solid var(--ice);
 }
 
 .span.pending {
-  --c: #f2f0ea;
-  background: repeating-linear-gradient(-45deg, rgba(242, 240, 234, 0.06) 0 6px, rgba(242, 240, 234, 0.14) 6px 12px);
-  border: 1px dashed var(--ink);
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--ice) 6%, transparent) 0 6px,
+    color-mix(in srgb, var(--ice) 16%, transparent) 6px 12px
+  );
+  border: 1px dashed var(--ice);
   cursor: default;
 }
 
@@ -609,37 +614,35 @@ function addAtPlayhead() {
   position: absolute;
   top: -3px;
   bottom: -3px;
-  width: 10px;
+  width: 8px;
   cursor: ew-resize;
-  background: var(--c);
-}
-
-.span.pending .handle {
-  background: var(--ink);
+  background: var(--ice);
 }
 
 .handle.start {
-  left: -5px;
+  left: -4px;
   border-radius: 4px 0 0 4px;
 }
 
 .handle.end {
-  right: -5px;
+  right: -4px;
   border-radius: 0 4px 4px 0;
 }
 
 .len {
   position: absolute;
-  right: 10px;
+  right: 8px;
   bottom: 3px;
   color: var(--ink);
   pointer-events: none;
 }
 
 .pending-bar {
-  padding: 6px 8px;
-  background: var(--soft);
-  border-radius: 8px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-button);
+  flex-wrap: wrap;
 }
 
 .hint {

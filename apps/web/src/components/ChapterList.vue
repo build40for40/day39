@@ -62,11 +62,11 @@ async function save() {
 <style scoped>
 .chapters {
   display: grid;
-  gap: 2px;
+  gap: 4px;
 }
 
 .bar {
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .chapter {
@@ -74,12 +74,14 @@ async function save() {
   grid-template-columns: 70px 1fr auto;
   gap: 8px;
   align-items: start;
-  padding: 6px 4px;
-  border-radius: 6px;
+  padding: 8px 8px;
+  border-radius: var(--radius-button);
+  border-left: 2px solid transparent;
 }
 
 .chapter.current {
-  background: var(--panel);
+  background: var(--night);
+  border-left-color: var(--ice);
 }
 
 .time {
@@ -88,17 +90,21 @@ async function save() {
 
 .body {
   display: grid;
-  gap: 1px;
+  gap: 2px;
   padding-top: 3px;
+}
+
+.body strong {
+  font-weight: var(--weight-strong);
 }
 
 .fields {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
 .tools {
   display: flex;
-  gap: 2px;
+  gap: 4px;
 }
 </style>

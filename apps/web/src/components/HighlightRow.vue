@@ -3,7 +3,7 @@ import type { Highlight } from "@day39/core";
 import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import { useEditor } from "../lib/editor.ts";
 import { seconds, slug, time } from "../lib/format.ts";
-import { canClip, colourOf, type ClipLayout } from "../lib/render.ts";
+import { canClip, type ClipLayout } from "../lib/render.ts";
 import { download, shareFile } from "../lib/share.ts";
 
 const props = defineProps<{ h: Highlight; index: number }>();
@@ -83,7 +83,7 @@ async function share(what: "card" | ClipLayout) {
 <template>
   <div class="row-wrap" :class="{ selected }" @click="editor.select(h.id)">
     <div class="head">
-      <span class="swatch" :style="{ background: colourOf(h.colour) }" />
+      <span class="swatch" />
       <button class="quiet play" title="Play this highlight" @click.stop="editor.play(h)">▶</button>
       <span class="mono small muted">{{ time(h.startMs) }} · {{ seconds(h.endMs - h.startMs) }}</span>
       <span v-if="h.source === 'user'" class="tag small">Yours</span>
@@ -135,32 +135,38 @@ async function share(what: "card" | ClipLayout) {
 <style scoped>
 .row-wrap {
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-button);
   border: 1px solid transparent;
   cursor: pointer;
 }
 
 .row-wrap:hover {
-  background: rgba(242, 240, 234, 0.03);
+  background: var(--soft);
 }
 
 .row-wrap.selected {
-  background: var(--panel);
-  border-color: var(--line);
+  background: var(--night);
+  border-color: var(--line-strong);
   cursor: default;
 }
 
 .head {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
+  width: 2px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--ice);
+  opacity: 0.45;
   flex: none;
+}
+
+.row-wrap.selected .swatch {
+  opacity: 1;
 }
 
 .play {
@@ -169,32 +175,32 @@ async function share(what: "card" | ClipLayout) {
 }
 
 .tag {
-  padding: 0 6px;
-  border-radius: 3px;
+  padding: 1px 6px;
+  border-radius: 4px;
   background: var(--soft);
-  color: var(--muted);
+  color: var(--ice);
 }
 
 .text {
-  margin: 4px 0 0 16px;
+  margin: 6px 0 0 10px;
 }
 
 textarea {
-  margin-top: 6px;
+  margin-top: 8px;
   resize: vertical;
 }
 
 .open {
   display: grid;
   grid-template-columns: 150px 1fr;
-  gap: 14px;
-  margin: 10px 0 2px 16px;
+  gap: 16px;
+  margin: 12px 0 4px 10px;
 }
 
 .card {
   width: 150px;
   height: 150px;
-  border-radius: 4px;
+  border-radius: var(--radius-button);
 }
 
 .actions {
@@ -210,5 +216,11 @@ textarea {
 .label {
   width: 74px;
   flex: none;
+}
+
+@media (max-width: 480px) {
+  .open {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
