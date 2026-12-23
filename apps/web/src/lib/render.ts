@@ -214,9 +214,12 @@ function padBlur(ctx: CanvasRenderingContext2D, video: HTMLVideoElement) {
   s.drawImage(video, (54 - w) / 2, (96 - h) / 2, w, h);
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(small, 0, 0, 1080, 1920);
-  ctx.fillStyle = "rgba(0,0,0,0.4)";
+  ctx.fillStyle = "rgba(0,0,0,0.6)";
   ctx.fillRect(0, 0, 1080, 1920);
 }
+
+/** The tallest a centred video can be with room for a two-line header above it and three lines of captions below. */
+const MAX_VIDEO_HEIGHT = 972;
 
 /**
  * One frame of a clip, at 1080x1920. The editor's live preview draws with this too, so what you see is what records.
@@ -245,14 +248,16 @@ export function drawClipFrame(
   paragraph(ctx, input.credit, 80, 150, 920, 44, 1);
   ctx.font = `56px ${FONT}`;
   ctx.fillStyle = "#fff";
-  const headerEnd = paragraph(ctx, input.header, 80, 214, 920, 68, 2);
+  paragraph(ctx, input.header, 80, 214, 920, 68, 2);
 
   let captionTop = 1320;
   if (video) {
-    // The video full width, as it was shot, with the captions underneath.
-    const h = Math.round((W * video.videoHeight) / video.videoWidth);
-    const top = Math.max(headerEnd + 60, Math.round(900 - h / 2));
-    ctx.drawImage(video, 0, top, W, h);
+    // The whole video in the middle of the frame, with the header above and the captions underneath.
+    const scale = Math.min(W / video.videoWidth, MAX_VIDEO_HEIGHT / video.videoHeight);
+    const w = Math.round(video.videoWidth * scale);
+    const h = Math.round(video.videoHeight * scale);
+    const top = Math.round((1920 - h) / 2);
+    ctx.drawImage(video, Math.round((W - w) / 2), top, w, h);
     captionTop = top + h + 70;
   } else {
     // An audiogram: a white waveform of the audio playing now.
