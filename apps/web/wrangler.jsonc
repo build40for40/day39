@@ -3,7 +3,7 @@
   "name": "day39",
   "account_id": "9b4d3e616e55585a0ae844f424717b43",
   "compatibility_date": "2026-12-01",
-  // The built site. Any path that isn't a file gets index.html, so /day39/episode/<id> opens in the editor.
+  // The built site. Any path that isn't a file gets dist/index.html, which the build copies from dist/day39, so /day39/episode/<id> opens in the editor.
   "assets": { "directory": "./dist", "not_found_handling": "single-page-application" },
   "routes": [
     { "pattern": "build40for40.com/day39", "zone_name": "build40for40.com" },
