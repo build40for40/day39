@@ -65,7 +65,7 @@ One family, Geist, free under the SIL Open Font License. Light is thin and preci
 
 Still, vertical lines of ice-white light, with one in light yellow. They're the room, the waveform and the progress bar.
 
-- **They keep their place.** Nothing falls, scrolls or flashes. The glow may breathe slowly: 5 seconds for the yellow line, 7 for the ice. It stops when someone asks for reduced motion.
+- **They keep their place,** except on [the curtain](#the-curtain). Nothing falls, scrolls or flashes. The glow may breathe slowly: 5 seconds for the yellow line, 7 for the ice. It stops when someone asks for reduced motion.
 - **Ice is always light.** Lines are about 1px wide and 18px apart, never flat blocks.
 - **Yellow is about 2px wide,** with a soft glow. It marks one thing per screen, like the playhead. The one in the logo doesn't count. On a long page, only the section in the middle of the screen has its yellow line lit, and the others wait in ice.
 
@@ -74,6 +74,20 @@ Never put them:
 - Behind words, numbers or limits
 - At a slant, or as rain or falling streaks
 - In any colour but ice and the one yellow
+
+## The curtain
+
+On the landing page the lines gather into one wide wall of light, under one heavy black beam and over a dark floor. It's an episode smeared by time: the footage and the loudness of the speech, too blurred to read. Where someone points, it comes into focus: one whole, sharp face at a time, never see-through, with its waveform and controls underneath.
+
+- **It's always the episode.** Bright is loud, dark is a pause, and the footage cuts when the speaker changes. Never fill it with noise that means nothing.
+- **It moves like heavy cloth.** It may sway, ripple and part, and its lines may bend while they're blurred. In focus, they're upright and still. Nothing falls or flashes.
+- **It's the one place light is a surface.** Everywhere else, lines stay thin and apart.
+- **It stays ice.** The one yellow is the thin playhead moving through the waveform in focus.
+- **It never puts words in anyone's mouth.** The sample is footage, sound and a timecode. No invented quotes, captions, titles or show names.
+- **What's cut out becomes the clip.** Two thin ice marks hug its waveform, never the picture, and the same picture grows into the clip as the curtain parts. Its light gathers behind the clip and on the floor. The clip looks like a real export, so it has no yellow line.
+- **Found moments are marked the same way.** In the whole episode's waveform, ice marks hug each one. The chosen one is bigger and brighter, and the yellow line plays through it.
+- **Words stay on the beam or the floor,** never on the curtain.
+- With reduced motion it holds still, already in focus on one moment.
 
 ## Waveforms, charts and progress
 
@@ -111,7 +125,7 @@ People in dark rooms, lit from one side. Silhouettes among lines of light, faces
 - Never falling rain or streaks
 - Never anyone who looks under 18
 
-Use our own or licensed photos. There are none on the site yet.
+Use our own photos, licensed ones, or generated photos of invented people. Never pass a generated person off as a real customer, guest or show. The two podcasters on the landing page are generated. Label the file as AI made, and never retouch or crop out a mark the generator left.
 
 ## How we write
 
