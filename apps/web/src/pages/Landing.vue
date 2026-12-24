@@ -18,15 +18,13 @@ const now = shallowRef<Now>({
 /** What the clip is cut from. The brackets move its ends. */
 const moment = ref<Stretch>({ ...MOMENT });
 const length = computed(() => (moment.value.to - moment.value.from).toFixed(1));
-const paused = ref(false);
 const tilt = ref({ x: 0, y: 0 });
 
 const onStage = computed(() => now.value.act < 0.12);
 const settling = computed(() => now.value.act > 1.6 && now.value.act < 2.32);
 const made = computed(() => now.value.act > 2.35);
 const trimming = computed(() => now.value.act > 1.68 && now.value.act < 2.18);
-/** On a phone it waits until it has cleared the Pause button. */
-const last = computed(() => now.value.act > (innerWidth > 760 ? 3.2 : 4));
+const last = computed(() => now.value.act > 3.2);
 
 /** The clip turns a little towards the pointer. */
 function lean(e: PointerEvent) {
@@ -64,26 +62,11 @@ const grab = (e: PointerEvent) => (e.currentTarget as Element).setPointerCapture
 
 <template>
   <div class="landing soundbite">
-    <Room ref="room" :moment="moment" :paused="paused" @now="now = $event">
+    <Room ref="room" :moment="moment" @now="now = $event">
       <header class="bar">
         <a class="mark" data-clear href="/day39/" @click.prevent="go('/')"><Logo /> Soundbite</a>
         <a class="link" data-clear href="/day39/studio" @click.prevent="studio">Studio</a>
       </header>
-
-      <div class="rail">
-        <div class="player">
-          <button
-            v-if="!now.still"
-            class="toggle"
-            :aria-label="paused ? 'Play the animation' : 'Pause the animation'"
-            @click="paused = !paused"
-          >
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path :d="paused ? 'M4 2v12l10-6z' : 'M3 2h3v12H3zM10 2h3v12h-3z'" /></svg>
-            {{ paused ? "Play" : "Pause" }}
-          </button>
-          <span class="sample" :class="{ gone: !onStage }">Sample episode</span>
-        </div>
-      </div>
 
       <main>
         <section class="hero" data-act="0">
@@ -119,6 +102,7 @@ const grab = (e: PointerEvent) => (e.currentTarget as Element).setPointerCapture
           >
             {{ clock(now.time) }}
           </div>
+          <p class="sample" :class="{ gone: !onStage }">Sample episode</p>
           <div class="floor" data-floor />
         </section>
 
@@ -302,46 +286,14 @@ const grab = (e: PointerEvent) => (e.currentTarget as Element).setPointerCapture
   text-wrap: pretty;
 }
 
-.rail {
+.sample {
   position: absolute;
-  z-index: 2;
-  inset: 0;
-  pointer-events: none;
-}
-
-.player {
-  position: sticky;
-  top: calc(var(--screen) - 64px);
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  width: fit-content;
-  margin-left: var(--gutter);
+  bottom: 32px;
+  left: var(--gutter);
+  margin: 0;
   color: var(--muted);
   font-size: 14px;
-}
-
-.toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 92px;
-  height: var(--touch);
-  padding: 0 16px 0 14px;
-  border: 1.5px solid color-mix(in srgb, var(--ice) 24%, transparent);
-  border-radius: var(--radius-button);
-  background: color-mix(in srgb, var(--night) 70%, transparent);
-  color: var(--muted);
-  font-size: 14px;
-  pointer-events: auto;
-}
-
-.toggle:hover {
-  color: var(--white);
-}
-
-.toggle svg {
-  fill: currentColor;
+  line-height: 20px;
 }
 
 .lifted {

@@ -20,8 +20,6 @@ export class Scrub {
   cuts = 0;
   /** 0 is in the wall, 1 is lifted out as a clip. */
   lift = 0;
-  /** Holds the episode where it is. Dragging still works. */
-  paused = false;
   cutting = false;
   private speed = 0;
   private target: number | null = null;
@@ -66,11 +64,11 @@ export class Scrub {
         if (this.inside) this.start();
         this.target = null;
       }
-    } else if (!this.cutting && this.lift === 0 && !this.paused) {
+    } else if (!this.cutting && this.lift === 0) {
       this.time += dt;
       if (this.inside && this.time >= this.cut.to - EARLY) this.start();
       if (this.time > SECONDS) this.time = this.cut.from - 3;
-    } else if (this.cutting && !this.paused) {
+    } else if (this.cutting) {
       if (this.heard >= this.cut.to + REST) {
         this.cutting = false;
         this.time = this.cut.to + 0.05;
@@ -78,7 +76,7 @@ export class Scrub {
     }
 
     this.lift = Math.min(1, Math.max(0, this.lift + ((this.cutting ? 1 : -2.4) * dt) / LIFT));
-    if (this.lift > 0) this.heard = this.paused ? resting(this.cut) : Math.min(this.heard + dt, this.cut.to + REST);
+    if (this.lift > 0) this.heard = Math.min(this.heard + dt, this.cut.to + REST);
     else this.heard = this.time;
   }
 

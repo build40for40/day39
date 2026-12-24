@@ -68,7 +68,7 @@ Vertical lines of ice-white light, with one in light yellow. They're the room, t
 - **They keep their place, and the light moves through them.** Height and brightness follow a voice or a visitor's hand, and fade slowly afterwards. The camera may move through the room. Nothing falls or scrolls, and nothing flashes: no part of the screen pulses more than three times a second.
 - **Only a cut leaves the wall.** The stretch between an in point and an out point may lift out and become its clip: the picture in a video, the waveform in an audio clip. The lines stay upright and separate all the way. The room dims around a clip and keeps its height.
 - **They always say something.** Heights follow the rhythm of speech, with its syllables, phrases and pauses, never random numbers. Don't write what a sample says: no invented quotes, shows, titles or captions.
-- **They stop for reduced motion.** The room becomes a still picture, with nothing missing. Everyone else gets a pause button.
+- **They stop for reduced motion.** The room becomes a still picture, with nothing missing.
 - **Ice is always light.** Lines are about 1px wide, never flat blocks. They're 6 to 9px apart as a wall or waveform, and about 18px apart as decoration. Lines may have a glow, haze, a floor reflection and depth.
 - **Yellow is about 2px wide,** with a soft glow. It marks one thing per screen, like the playhead. The one in the logo doesn't count. On a long page there is still only one, and it glides along the wall while the ice lines make room for it. A playhead stays ice until it reaches a moment worth sharing, and turns yellow there.
 

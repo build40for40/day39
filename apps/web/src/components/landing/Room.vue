@@ -35,7 +35,7 @@ export interface Now {
   still: boolean;
 }
 
-const { moment, paused } = defineProps<{ moment: Stretch; paused: boolean }>();
+const { moment } = defineProps<{ moment: Stretch }>();
 const emit = defineEmits<{ now: [now: Now] }>();
 
 const MAX_RATIO = 1.5;
@@ -85,14 +85,13 @@ function draw(dt: number) {
   act = actNow();
   if (isStill()) act = act < 0.5 ? 0 : act < 2.15 ? 2 : act < 4.3 ? 3 : 5;
 
-  scrub.paused = paused;
   if (dt) scrub.step(dt, act < 0.25);
   else scrub.settle(rest);
   const inHero = act < 0.6;
   const settled = act >= 1.5;
   if (!settled) looped = moment.from;
-  else if (!dt || (paused && act > 2.15)) looped = resting(moment);
-  else if (!paused) looped += dt;
+  else if (!dt) looped = resting(moment);
+  else looped += dt;
   if (looped > moment.to + REST || looped < moment.from) looped = moment.from;
 
   const foundLift = smooth(2.3, 2.65, act) * (1 - smooth(4.75, 4.95, act));
@@ -142,7 +141,7 @@ function tick(now: number) {
   const passed = now - last;
   last = now;
   const dt = Math.min(0.033, Math.max(0.001, passed / 1000));
-  if (!paused) time += dt;
+  time += dt;
   slow = passed < 200 && passed > 24 ? slow + 1 : Math.max(0, slow - 1);
   if (slow > 40 && ratio > 1) {
     ratio = 1;
