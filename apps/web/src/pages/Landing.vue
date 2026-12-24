@@ -71,7 +71,7 @@ const grab = (e: PointerEvent) => (e.currentTarget as Element).setPointerCapture
       <main>
         <section class="hero" data-act="0">
           <h1 class="display" data-clear><span>Turn your podcast</span> <span>into clips.</span></h1>
-          <p class="lead" data-clear>Upload an episode. Soundbite finds the best moments and makes clips and quote cards, ready to post.</p>
+          <p class="lead" data-clear>Upload an episode. Soundbite finds the best moments and makes clips, ready to post.</p>
           <div class="start" data-clear>
             <button class="primary" @click="studio">Upload an episode</button>
             <p class="note">Up to 2 GB. 5 uploads every 30 days.</p>
