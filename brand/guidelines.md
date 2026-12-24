@@ -6,7 +6,7 @@ This is the source of truth for how Soundbite looks and sounds, for people and A
 
 ## The idea
 
-**A dark room, and one line that matters.** Still lines of ice-white light fill a dark room. One of them glows yellow: the moment worth sharing. Waveforms are drawn with the same lines.
+**A dark room, and one line that matters.** A voice is drawn in ice-white light, hanging in a dark room above the person speaking. One stretch of it glows yellow: the moment worth sharing. Waveforms are drawn with the same light.
 
 It has the hush of a museum after hours and the charge of a main stage just before it starts. Serious, premium and a little bit electric.
 
@@ -17,8 +17,8 @@ If in doubt, take something out.
 | Always | Never |
 | --- | --- |
 | A dark room, white words, ice buttons | Yellow as a fill or a button |
-| Waveforms and charts in lines of light | Falling streaks or rain |
-| One light yellow line per screen | Lines behind words |
+| Voices, waveforms and charts in lines of light | Falling streaks or rain |
+| One light yellow line or stretch per screen | Light behind words |
 | Geist Light for big type and numbers | More colours than ice and one yellow |
 | People in dark rooms, lit from one side | Urgency, countdowns or promised results |
 | Limits and costs said up front | Anyone who looks under 18 |
@@ -40,7 +40,7 @@ If in doubt, take something out.
 | Failed | `#ff6b7d` | `--failed` | Something didn't. Always with an icon or a word |
 
 - Buttons are ice with night text. A second button is an ice outline with ice text.
-- Yellow is one thin line. It's never a fill, a button or a background.
+- Yellow is one thin, unbroken line. It's never a fill, a button or a background.
 - Green and red report a state. They never decorate, and never carry meaning by colour alone.
 - Documents and legal pages can be black on white.
 - Every text colour passes WCAG AA. On night: white 19.1, ice 15.3, yellow 14.2, green 9.6, soft 9.1, red 7.0. Night on ice is 15.3.
@@ -63,21 +63,34 @@ One family, Geist, free under the SIL Open Font License. Light is thin and preci
 
 ## The lines
 
-Still, vertical lines of ice-white light, with one in light yellow. They're the room, the waveform and the progress bar.
+Vertical lines of ice-white light, with one in light yellow. They're the waveform and the progress bar.
 
-- **They keep their place.** Nothing falls, scrolls or flashes. The glow may breathe slowly: 5 seconds for the yellow line, 7 for the ice. It stops when someone asks for reduced motion.
-- **Ice is always light.** Lines are about 1px wide and 18px apart, never flat blocks.
-- **Yellow is about 2px wide,** with a soft glow. It marks one thing per screen, like the playhead. The one in the logo doesn't count. On a long page, only the section in the middle of the screen has its yellow line lit, and the others wait in ice.
+- **They keep their place.** Nothing falls, scrolls or flashes. Height and brightness follow sound.
+- **Ice is always light.** Lines are about 1px wide, never flat blocks.
+- **Yellow is about 2px wide,** with a soft glow. It marks one thing per screen, like the playhead or the stretch being cut. The one in the logo doesn't count.
 
 Never put them:
 
 - Behind words, numbers or limits
-- At a slant, or as rain or falling streaks
+- As rain or falling streaks
+- At a slant, except inside the drawn voice below
 - In any colour but ice and the one yellow
+
+## The drawn voice
+
+A long-exposure drawing: one ribbon of light, crossed by the bars of its own waveform. It makes a single arch and never crosses itself.
+
+- **It is a recording.** Its width, folds and brightness come from speech: syllables, phrases and pauses. Never decorative noise.
+- **It may curve, turn, unroll and answer the hand.** It moves slowly by itself and never flashes. It leans slightly towards a pointer, and leaves no trails.
+- **It comes from someone.** One line of light leaves the speaker's mouth and becomes the drawing.
+- **A cut is visible, and stays in one piece.** A phrase turns into one yellow line between its in and out points. The recording slides along the arch until that line lies flat, and it becomes the top edge of the clip, still joined to the voice. The old clip goes dark before a new one is cut. In a flat waveform it stays where it is, with no gap.
+- **It stays clear of words.** Light fades out around text, and text never sits on the ribbon.
+- **It holds still for reduced motion,** complete and with its cut made.
+- One drawing per page, never beside a field of lines.
 
 ## Waveforms, charts and progress
 
-- One ice line per moment, as tall as the sound. The current moment is the yellow line.
+- One ice line per moment, as tall as the sound. The stretch being cut is the brightest and the rest is dimmed. A yellow line runs along it, the clip hangs from that line, and an ice handle sits on the line.
 - No fills, no grid and no glow on the numbers. The room stays dark and the data glows.
 - Progress is a row of short lines: ice for done, unlit for the rest.
 - Numbers are Geist Light with tabular figures.
@@ -111,13 +124,16 @@ People in dark rooms, lit from one side. Silhouettes among lines of light, faces
 - Never falling rain or streaks
 - Never anyone who looks under 18
 
-Use our own or licensed photos. There are none on the site yet.
+Use our own, licensed or generated photos. A generated photo shows invented adults only, looks real at full size, and is never passed off as a customer or a real show. Never draw people as vector art. The landing page uses generated photos of one invented speaker: small in the room, and close up in the sample clip.
+
+A sample clip on our own pages keeps the shape, picture and progress bar the app exports, and leaves out the title and captions. Never write sample speech, quotes or show names: nobody knows what is being recorded, so they only confuse.
 
 ## How we write
 
 Plain, short and straight.
 
 - Short sentences, one idea each.
+- A headline makes sense to someone who has never heard of Soundbite.
 - Exact numbers: "5 uploads every 30 days", not "generous limits".
 - Say a limit as plainly as a feature, and before someone runs into it.
 - No jargon without a one-line explanation.
@@ -145,8 +161,8 @@ When something goes wrong, say three things: what happened, what to do next and 
 ## Before you ship
 
 1. Are all colours, fonts and corners from `tokens.css`?
-2. Apart from the logo, is there one yellow line on the screen, and does it mark what matters?
-3. Are the lines clear of every word?
+2. Apart from the logo, is there one yellow line or stretch on the screen, and does it mark what matters?
+3. Is the light clear of every word?
 4. Is there one headline and one main button?
 5. Does every state have a word or an icon as well as a colour?
 6. Does it work at 390px, by keyboard and with reduced motion?
