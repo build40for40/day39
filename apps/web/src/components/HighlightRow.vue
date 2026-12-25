@@ -31,7 +31,7 @@ const layouts = computed<{ id: ClipLayout; label: string }[]>(() =>
 );
 const clippable = computed(() => canClip(props.h.startMs, props.h.endMs));
 const name = computed(() => `${slug(editor.episode.value?.title ?? "episode")}-${String(props.index + 1).padStart(2, "0")}`);
-const caption = computed(() => `“${props.h.text}”\n\n${editor.credit(props.h)}`);
+const caption = computed(() => `“${props.h.text}”\n\n${editor.credit.value}`);
 
 async function edit() {
   draft.value = props.h.text;
@@ -48,7 +48,7 @@ async function save() {
 
 // The card preview is drawn when the row opens, and again whenever the highlight changes.
 watch(
-  () => [selected.value, props.h.text, props.h.background ?? props.h.colour, editor.credit(props.h)] as const,
+  () => [selected.value, props.h.text, props.h.background ?? props.h.colour, editor.credit.value] as const,
   async ([open]) => {
     if (!open) return;
     const blob = await editor.card(props.h);
