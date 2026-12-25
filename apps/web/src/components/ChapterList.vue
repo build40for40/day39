@@ -64,16 +64,18 @@ async function save() {
 <style scoped>
 .chapters {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
 
 .bar {
+  flex-wrap: wrap;
   margin-bottom: 8px;
 }
 
 .chapter {
   display: grid;
-  grid-template-columns: 70px 1fr auto;
+  grid-template-columns: 70px minmax(0, 1fr) auto;
   gap: 8px;
   align-items: start;
   padding: 8px 8px;
@@ -94,6 +96,7 @@ async function save() {
   display: grid;
   gap: 2px;
   padding-top: 3px;
+  overflow-wrap: anywhere;
 }
 
 .body strong {
@@ -116,5 +119,17 @@ async function save() {
 .tools {
   display: flex;
   gap: 4px;
+}
+
+@container side (max-width: 420px) {
+  .chapter {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .tools {
+    grid-column: 2;
+    flex-wrap: wrap;
+    margin-left: -8px;
+  }
 }
 </style>
