@@ -1,4 +1,4 @@
-import { EPISODE_WINDOW_DAYS, MAX_EPISODES, MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL, textBetween } from "@day39/core";
+import { EPISODE_WINDOW_DAYS, MAX_EPISODES, MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL, photoBackground, photoIdOf, textBetween } from "@day39/core";
 import { z } from "zod";
 import { handleAuth, identify, sameOrigin, signInMode, type AuthEnv, type User } from "./auth.ts";
 import { episodeDetail, episodeOf, getChapter, getEpisode, getEpisodeById, getHighlight, highlightFromRow, listEpisodes, newId, nextColour, now, refundUpload, setStatus, spendUpload, startEpisode } from "./db.ts";
@@ -11,6 +11,10 @@ export type Env = PipelineEnv & AuthEnv;
 const PART_BYTES = 50 * 1024 * 1024;
 /** A highlight a person makes is capped at five minutes, well past what any social platform takes. */
 const MAX_HIGHLIGHT_MS = 5 * 60_000;
+/** The editor shrinks a background photo before sending it, so a real one is well under this. */
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+
+const photoPrefix = (episodeId: string) => `episodes/${episodeId}/photos/`;
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 const notFound = () => json({ error: "Not found" }, 404);
@@ -35,7 +39,7 @@ const Complete = z.object({ parts: z.array(z.object({ partNumber: z.number().int
 const EpisodePatch = z.object({ title: z.string().trim().min(1).max(200) });
 const ms = z.number().int().nonnegative();
 const NewHighlight = z.object({ startMs: ms, endMs: ms, text: z.string().trim().max(2000).optional() });
-const HighlightPatch = z.object({ startMs: ms.optional(), endMs: ms.optional(), text: z.string().trim().min(1).max(2000).optional() });
+const HighlightPatch = z.object({ startMs: ms.optional(), endMs: ms.optional(), text: z.string().trim().min(1).max(2000).optional(), background: z.string().regex(/^#[0-9a-f]{6}$/i, "must be a colour like #1f3a93").optional() });
 const NewChapter = z.object({ startMs: ms, title: z.string().trim().min(1).max(120), summary: z.string().trim().max(500).default("") });
 const ChapterPatch = z.object({ startMs: ms.optional(), title: z.string().trim().min(1).max(120).optional(), summary: z.string().trim().max(500).optional() });
 
@@ -110,7 +114,8 @@ async function episodeRoutes(request: Request, env: Env, user: User, route: stri
 
     if (rest === "" && method === "DELETE") {
       if (row.upload_id) await env.MEDIA.resumeMultipartUpload(row.media_key, row.upload_id).abort().catch(() => undefined);
-      await env.MEDIA.delete([row.media_key, transcriptKey(row.id)]);
+      const photos = await env.MEDIA.list({ prefix: photoPrefix(row.id) });
+      await env.MEDIA.delete([row.media_key, transcriptKey(row.id), ...photos.objects.map((o) => o.key)]);
       await db.batch([
         db.prepare("DELETE FROM highlights WHERE episode_id = ?").bind(row.id),
         db.prepare("DELETE FROM chapters WHERE episode_id = ?").bind(row.id),
@@ -198,12 +203,30 @@ async function episodeRoutes(request: Request, env: Env, user: User, route: stri
     return notFound();
   }
 
-  const highlightMatch = route.match(/^\/highlights\/([\w-]+)$/);
+  const highlightMatch = route.match(/^\/highlights\/([\w-]+)(\/photo)?$/);
   if (highlightMatch) {
     const h = await getHighlight(db, user.id, highlightMatch[1]!);
     if (!h) return notFound();
+    const photoId = photoIdOf(h);
+    const photoKey = photoId && photoPrefix(h.episode_id) + photoId;
+
+    if (highlightMatch[2]) {
+      if (method === "GET") return photoKey ? media(request, env, photoKey) : notFound();
+      if (method !== "PUT") return notFound();
+      if (Number(request.headers.get("Content-Length")) > MAX_PHOTO_BYTES) return json({ error: "That photo is over 10 MB" }, 413);
+      const bytes = new Uint8Array(await request.arrayBuffer());
+      if (bytes.byteLength > MAX_PHOTO_BYTES) return json({ error: "That photo is over 10 MB" }, 413);
+      if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return json({ error: "A background photo has to be a JPEG" }, 400);
+      const id = newId();
+      await env.MEDIA.put(photoPrefix(h.episode_id) + id, bytes, { httpMetadata: { contentType: "image/jpeg" } });
+      await db.prepare("UPDATE highlights SET background = ?, updated_at = ? WHERE id = ?").bind(photoBackground(id), now(), h.id).run();
+      if (photoKey) await env.MEDIA.delete(photoKey);
+      return json({ highlight: highlightFromRow((await getHighlight(db, user.id, h.id))!) });
+    }
+
     if (method === "DELETE") {
       await db.prepare("DELETE FROM highlights WHERE id = ?").bind(h.id).run();
+      if (photoKey) await env.MEDIA.delete(photoKey);
       return new Response(null, { status: 204 });
     }
     if (method === "PATCH") {
@@ -222,9 +245,10 @@ async function episodeRoutes(request: Request, env: Env, user: User, route: stri
         if (said?.text) ({ text, speaker } = said);
       }
       await db
-        .prepare("UPDATE highlights SET start_ms = ?, end_ms = ?, text = ?, speaker = ?, text_edited = ?, updated_at = ? WHERE id = ?")
-        .bind(startMs, endMs, text, speaker, edited ? 1 : 0, now(), h.id)
+        .prepare("UPDATE highlights SET start_ms = ?, end_ms = ?, text = ?, speaker = ?, text_edited = ?, background = ?, updated_at = ? WHERE id = ?")
+        .bind(startMs, endMs, text, speaker, edited ? 1 : 0, input.background ?? h.background, now(), h.id)
         .run();
+      if (input.background && photoKey) await env.MEDIA.delete(photoKey);
       return json({ highlight: highlightFromRow((await getHighlight(db, user.id, h.id))!) });
     }
     return notFound();

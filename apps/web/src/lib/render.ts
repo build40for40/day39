@@ -1,7 +1,7 @@
 // Quote cards and clips, drawn in the browser on a canvas. The layout is
-// Archivo Black in white on one of six background colours, the same colour for a highlight's card and its clip. A video clip
+// Archivo Black on a colour or a photo, the same one for a highlight's card and its audiogram. A video clip
 // sits on a blurred copy of its own frame instead.
-import { buildCaptions, captionAt, MAX_CLIP_MS, MIN_CLIP_MS, PALETTE, type Word } from "@day39/core";
+import { buildCaptions, captionAt, MAX_CLIP_MS, MIN_CLIP_MS, needsDarkText, type Word } from "@day39/core";
 
 const FONT = '"Archivo Black"';
 const UI_FONT = '"Archivo Variable"';
@@ -10,7 +10,6 @@ const UI_FONT = '"Archivo Variable"';
 export const LEAD_IN_MS = 250;
 export const LEAD_OUT_MS = 400;
 
-export const colourOf = (i: number) => PALETTE[i % PALETTE.length]!;
 export const canClip = (startMs: number, endMs: number) => endMs - startMs >= MIN_CLIP_MS && endMs - startMs <= MAX_CLIP_MS;
 
 export async function fontsReady() {
@@ -48,36 +47,69 @@ export function quoteFontSize(text: string): number {
   return n <= 200 ? 62 : Math.max(36, Math.floor(62 * Math.sqrt(200 / n)));
 }
 
+export interface Background {
+  colour: string;
+  /** Covers the colour once it has loaded. */
+  photo: HTMLImageElement | null;
+}
+
+/** Waits for the photo, so an export never goes out with the colour in its place. */
+async function photoReady({ photo }: Background) {
+  await photo?.decode().catch(() => {
+    throw new Error("The background photo couldn't be loaded. Check your connection, or pick another background.");
+  });
+}
+
+type Ink = (alpha?: number) => string;
+const WHITE: Ink = (alpha = 1) => `rgba(255,255,255,${alpha})`;
+const BLACK: Ink = (alpha = 1) => `rgba(0,0,0,${alpha})`;
+
+/** Fills the canvas with the colour, or the photo cropped to cover it and dimmed. Returns the text colour that reads on it. */
+function drawBackground(ctx: CanvasRenderingContext2D, { colour, photo }: Background, width: number, height: number): Ink {
+  if (!photo?.complete || !photo.naturalWidth) {
+    ctx.fillStyle = colour;
+    ctx.fillRect(0, 0, width, height);
+    return needsDarkText(colour) ? BLACK : WHITE;
+  }
+  const scale = Math.max(width / photo.naturalWidth, height / photo.naturalHeight);
+  const w = photo.naturalWidth * scale;
+  const h = photo.naturalHeight * scale;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(photo, (width - w) / 2, (height - h) / 2, w, h);
+  ctx.fillStyle = "rgba(0,0,0,0.55)";
+  ctx.fillRect(0, 0, width, height);
+  return WHITE;
+}
+
 export interface CardInput {
   text: string;
   credit: string;
-  colour: number;
+  background: Background;
 }
 
 /** A 1080x1080 quote card: a big quote mark, the quote, and the credit underneath. */
-export async function cardCanvas({ text, credit, colour }: CardInput): Promise<HTMLCanvasElement> {
-  await fontsReady();
+export async function cardCanvas({ text, credit, background }: CardInput): Promise<HTMLCanvasElement> {
+  await Promise.all([fontsReady(), photoReady(background)]);
   const canvas = Object.assign(document.createElement("canvas"), { width: 1080, height: 1080 });
   const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = colourOf(colour);
-  ctx.fillRect(0, 0, 1080, 1080);
+  const ink = drawBackground(ctx, background, 1080, 1080);
   ctx.textBaseline = "top";
 
-  ctx.fillStyle = "rgba(255,255,255,0.35)";
+  ctx.fillStyle = ink(0.35);
   ctx.font = `220px ${FONT}`;
   ctx.fillText("“", 70, 40);
 
   // Ratio of the canvas pixel size to the subtitle-style font size, which measures the line, not the letters.
   const size = Math.round(quoteFontSize(text) * 1.15);
   ctx.font = `${size}px ${FONT}`;
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = ink();
   const lineHeight = Math.round(size * 1.22);
   const lines = wrap(ctx, text, 900);
   const top = Math.max(250, 540 - (lines.length * lineHeight) / 2);
   lines.forEach((l, i) => ctx.fillText(l, 90, top + i * lineHeight));
 
   ctx.font = `500 32px ${UI_FONT}`;
-  ctx.fillStyle = "rgba(255,255,255,0.8)";
+  ctx.fillStyle = ink(0.8);
   paragraph(ctx, credit, 90, 1080 - 100 - 32, 900, 40, 1);
   return canvas;
 }
@@ -114,7 +146,8 @@ export interface ClipInput {
   words: Word[];
   header: string;
   credit: string;
-  colour: number;
+  /** Behind an audiogram. A video clip doesn't use it. */
+  background: Background;
 }
 
 function once(el: HTMLMediaElement, event: string) {
@@ -124,12 +157,55 @@ function once(el: HTMLMediaElement, event: string) {
   });
 }
 
+const FPS = 30;
+
+/**
+ * Calls `draw` for every frame until it returns true. The timer runs in a worker because browsers slow down
+ * requestAnimationFrame and the page's own timers when the page is covered, in the background or slow to paint.
+ * The sound carries on at full speed, so each frame drawn late is an old one repeated in the clip.
+ */
+function everyFrame(draw: () => boolean): Promise<void> {
+  const url = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${1000 / FPS})`]));
+  const timer = new Worker(url);
+  return new Promise<void>((resolve, reject) => {
+    timer.onmessage = () => {
+      try {
+        if (draw()) resolve();
+      } catch (e) {
+        reject(e);
+      }
+    };
+    timer.onerror = () => reject(new Error("The browser couldn't start recording"));
+  }).finally(() => {
+    timer.terminate();
+    URL.revokeObjectURL(url);
+  });
+}
+
+/**
+ * Runs a recorder until its encoder is going, and throws away what it made. A browser's first recording can take
+ * a second or two to start its video encoder, and the clip shouldn't be playing yet while it does.
+ */
+async function warmUp(recorder: MediaRecorder, draw: () => void) {
+  let started = false;
+  const stopped = new Promise<void>((resolve) => (recorder.onstop = () => resolve()));
+  recorder.onstart = () => (started = true);
+  recorder.start();
+  // The encoder only starts once it's given frames.
+  await everyFrame(() => {
+    draw();
+    return started || recorder.state === "inactive";
+  });
+  recorder.stop();
+  await stopped;
+}
+
 /**
  * Records a 1080x1920 clip in real time: the media plays silently in a hidden element while each frame is
  * drawn on a canvas and recorded with the audio. A 30 second highlight takes about 30 seconds.
  */
 export async function recordClip(input: ClipInput, onProgress: (fraction: number) => void): Promise<{ blob: Blob; ext: string }> {
-  await fontsReady();
+  await Promise.all([fontsReady(), input.layout === "audiogram" && photoReady(input.background)]);
   const { mimeType, ext } = recordingType();
   const from = Math.max(0, input.startMs - LEAD_IN_MS);
   const to = input.endMs + LEAD_OUT_MS;
@@ -155,9 +231,10 @@ export async function recordClip(input: ClipInput, onProgress: (fraction: number
 
   const canvas = Object.assign(document.createElement("canvas"), { width: 1080, height: 1920 });
   const ctx = canvas.getContext("2d")!;
-  const stream = canvas.captureStream(30);
+  const stream = canvas.captureStream(FPS);
   for (const track of out.stream.getAudioTracks()) stream.addTrack(track);
-  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 128_000 });
+  const options = { mimeType, videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 128_000 };
+  const recorder = new MediaRecorder(stream, options);
   const chunks: Blob[] = [];
   recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const stopped = new Promise<void>((resolve) => (recorder.onstop = () => resolve()));
@@ -170,20 +247,16 @@ export async function recordClip(input: ClipInput, onProgress: (fraction: number
   };
 
   // Recording starts once playback has, and pauses while the media buffers, so a clip never holds a frozen frame.
-  draw();
+  await warmUp(new MediaRecorder(stream, options), draw);
   await el.play();
   recorder.start(500);
   const stall = () => recorder.state === "recording" && recorder.pause();
   const resume = () => recorder.state === "paused" && recorder.resume();
   el.addEventListener("waiting", stall);
   el.addEventListener("playing", resume);
-  await new Promise<void>((resolve) => {
-    const tick = () => {
-      draw();
-      if (el.currentTime * 1000 >= to || el.ended) resolve();
-      else requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+  await everyFrame(() => {
+    draw();
+    return el.currentTime * 1000 >= to || el.ended;
   });
   el.pause();
   el.removeEventListener("waiting", stall);
@@ -237,17 +310,14 @@ export function drawClipFrame(
   const W = 1080;
   const video = input.layout === "video" && el instanceof HTMLVideoElement && el.videoWidth ? el : null;
   if (video) padBlur(ctx, video);
-  else {
-    ctx.fillStyle = colourOf(input.colour);
-    ctx.fillRect(0, 0, W, 1920);
-  }
+  const ink = video ? WHITE : drawBackground(ctx, input.background, W, 1920);
   ctx.textBaseline = "top";
 
   ctx.font = `500 36px ${UI_FONT}`;
-  ctx.fillStyle = "rgba(255,255,255,0.72)";
+  ctx.fillStyle = ink(0.72);
   paragraph(ctx, input.credit, 80, 150, 920, 44, 1);
   ctx.font = `56px ${FONT}`;
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = ink();
   paragraph(ctx, input.header, 80, 214, 920, 68, 2);
 
   let captionTop = 1320;
@@ -260,14 +330,14 @@ export function drawClipFrame(
     ctx.drawImage(video, Math.round((W - w) / 2), top, w, h);
     captionTop = top + h + 70;
   } else {
-    // An audiogram: a white waveform of the audio playing now.
+    // An audiogram: a waveform of the audio playing now.
     if (analyser) analyser.getByteTimeDomainData(samples);
     else samples.fill(128);
     const bars = 56;
     const gap = 6;
     const barWidth = (920 - gap * (bars - 1)) / bars;
     const step = Math.floor(samples.length / bars);
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = ink();
     for (let i = 0; i < bars; i++) {
       let peak = 0;
       for (let j = 0; j < step; j++) peak = Math.max(peak, Math.abs(samples[i * step + j]! - 128));
@@ -278,14 +348,14 @@ export function drawClipFrame(
 
   if (caption) {
     ctx.font = `72px ${FONT}`;
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = ink();
     ctx.textAlign = "center";
     paragraph(ctx, caption, W / 2, captionTop, 920, 88, 3);
     ctx.textAlign = "left";
   }
 
-  ctx.fillStyle = "rgba(255,255,255,0.25)";
+  ctx.fillStyle = ink(0.25);
   ctx.fillRect(80, 1800, 920, 6);
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = ink();
   ctx.fillRect(80, 1800, 920 * Math.min(1, Math.max(0, progress)), 6);
 }

@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vite
 import { getPlatformProxy } from "wrangler";
 import init from "../migrations/0001_init.sql?raw";
 import uploads from "../migrations/0002_uploads.sql?raw";
+import background from "../migrations/0003_highlight_background.sql?raw";
 import { getEpisodeById, startEpisode } from "./db.ts";
 import { resumeStep, runStep, type PipelineEnv } from "./pipeline.ts";
 
@@ -17,7 +18,7 @@ beforeAll(async () => {
     ASSEMBLYAI_API_KEY: "test",
     WORKOS_COOKIE_PASSWORD: "a-test-secret-that-is-long-enough",
   };
-  const statements = (init + uploads).replace(/--.*$/gm, "").split(";").filter((s) => s.trim());
+  const statements = (init + uploads + background).replace(/--.*$/gm, "").split(";").filter((s) => s.trim());
   await env.DB.batch(statements.map((s) => env.DB.prepare(s)));
 }, 30_000);
 afterAll(() => proxy.dispose());
