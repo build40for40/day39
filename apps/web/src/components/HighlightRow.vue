@@ -227,7 +227,8 @@ textarea {
   flex: none;
 }
 
-@container side (max-width: 420px) {
+/* Any narrower and each row of buttons beside the card would break in two. */
+@container side (max-width: 490px) {
   .open {
     grid-template-columns: minmax(0, 1fr);
   }

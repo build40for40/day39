@@ -42,9 +42,8 @@ async function upload(e: Event) {
       :aria-pressed="colour === c.toLowerCase()"
       @click="pick(c)"
     />
-    <label class="custom small" :class="{ on: isCustom }">
-      <input type="color" :value="colour ?? colourOf(h)" @change="pick(($event.target as HTMLInputElement).value)" />
-      Any colour
+    <label class="dot any" :class="{ on: isCustom }" title="Any colour">
+      <input type="color" aria-label="Any colour" :value="colour ?? colourOf(h)" @change="pick(($event.target as HTMLInputElement).value)" />
     </label>
     <button class="small" :class="{ on: hasPhoto }" :aria-pressed="hasPhoto" :disabled="saving" @click="file?.click()">
       {{ saving ? "Uploading…" : hasPhoto ? "Change photo" : "Upload photo" }}
@@ -67,8 +66,9 @@ async function upload(e: Event) {
 }
 
 .dot {
-  width: 24px;
-  height: 24px;
+  position: relative;
+  width: 18px;
+  height: 18px;
   padding: 0;
   border-radius: 50%;
 }
@@ -79,32 +79,50 @@ async function upload(e: Event) {
   outline-offset: 2px;
 }
 
-.custom {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-button);
+.any {
+  background: conic-gradient(#f33, #fc3, #3c6, #3cf, #63f, #f3c, #f33);
   cursor: pointer;
 }
 
-.custom input {
-  width: 20px;
-  height: 20px;
+.any:has(:focus-visible) {
+  outline: 2px solid var(--ice);
+  outline-offset: 2px;
+}
+
+/* Over the whole circle but unseen, so a click opens the browser's colour picker right there. */
+.any input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   padding: 0;
-  border: none;
-  background: none;
+  opacity: 0;
   cursor: pointer;
 }
 
 @media (pointer: coarse) {
+  .picker {
+    gap: 16px;
+  }
+
   .dot {
+    width: 28px;
+    height: 28px;
+  }
+
+  /* The circles stay small, but a finger gets the full touch size. */
+  .dot:not(.any)::after {
+    content: "";
+    position: absolute;
+    inset: calc((28px - var(--touch)) / 2);
+  }
+
+  .any input {
+    inset: calc((28px - var(--touch)) / 2);
     width: var(--touch);
     height: var(--touch);
   }
 
-  .custom,
   .picker > button:not(.dot) {
     min-height: var(--touch);
   }
