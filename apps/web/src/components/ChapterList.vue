@@ -14,8 +14,10 @@ async function save() {
   const e = editing.value;
   editing.value = null;
   const c = e && editor.chapters.value.find((x) => x.id === e.id);
-  if (!e || !c || !e.title.trim()) return;
-  if (e.title.trim() !== c.title || e.summary.trim() !== c.summary) await editor.editChapter(c, { title: e.title.trim(), summary: e.summary.trim() });
+  if (!e || !c) return;
+  // Pasted line breaks become spaces: each chapter is one line in the YouTube export.
+  const [title, summary] = [e.title, e.summary].map((t) => t.replace(/\s+/g, " ").trim()) as [string, string];
+  if (title && (title !== c.title || summary !== c.summary)) await editor.editChapter(c, { title, summary });
 }
 </script>
 
@@ -29,8 +31,8 @@ async function save() {
     <div v-for="c in editor.chapters.value" :key="c.id" class="chapter" :class="{ current: current(c) }">
       <button class="quiet mono small time" title="Play from here" @click="editor.seek(c.startMs)">{{ time(c.startMs) }}</button>
       <div v-if="editing?.id === c.id" class="fields">
-        <input v-model="editing.title" type="text" maxlength="120" @keydown.enter="save" @keydown.esc="editing = null" />
-        <input v-model="editing.summary" type="text" maxlength="500" placeholder="One-sentence summary" @keydown.enter="save" @keydown.esc="editing = null" />
+        <textarea v-model="editing.title" rows="2" maxlength="120" aria-label="Chapter title" @keydown.enter.prevent="save" @keydown.esc="editing = null" />
+        <textarea v-model="editing.summary" rows="4" maxlength="500" aria-label="Chapter summary" placeholder="One-sentence summary" @keydown.enter.prevent="save" @keydown.esc="editing = null" />
         <div class="row">
           <button class="small primary" @click="save">Save</button>
           <button class="small quiet" @click="editing = null">Cancel</button>
@@ -40,7 +42,7 @@ async function save() {
         <strong>{{ c.title }}</strong>
         <span v-if="c.summary" class="muted small">{{ c.summary }}</span>
       </div>
-      <div class="tools">
+      <div v-if="editing?.id !== c.id" class="tools">
         <template v-if="confirming !== c.id">
           <button class="quiet small" @click="editing = { id: c.id, title: c.title, summary: c.summary }">Edit</button>
           <button class="quiet small" title="Start this chapter where the player is" @click="editor.editChapter(c, { startMs: Math.round(editor.currentMs.value) })">
@@ -99,8 +101,16 @@ async function save() {
 }
 
 .fields {
+  grid-column: 2 / -1;
   display: grid;
   gap: 8px;
+}
+
+/* As tall as the text. A browser without field-sizing uses the rows instead. */
+.fields textarea {
+  display: block;
+  field-sizing: content;
+  resize: vertical;
 }
 
 .tools {
