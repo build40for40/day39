@@ -154,6 +154,7 @@ async function share(what: "card" | ClipLayout) {
 
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -185,6 +186,7 @@ async function share(what: "card" | ClipLayout) {
 
 .text {
   margin: 6px 0 0 10px;
+  overflow-wrap: anywhere;
 }
 
 textarea {
@@ -194,7 +196,7 @@ textarea {
 
 .open {
   display: grid;
-  grid-template-columns: 150px 1fr;
+  grid-template-columns: 150px minmax(0, 1fr);
   gap: 16px;
   margin: 12px 0 4px 10px;
 }
@@ -207,6 +209,7 @@ textarea {
 
 .actions {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   align-content: start;
 }
@@ -215,14 +218,18 @@ textarea {
   margin: 0;
 }
 
+.actions .row {
+  flex-wrap: wrap;
+}
+
 .label {
   width: 74px;
   flex: none;
 }
 
-@media (max-width: 480px) {
+@container side (max-width: 420px) {
   .open {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

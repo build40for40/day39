@@ -213,6 +213,8 @@ async function remove() {
   min-height: 0;
   min-width: 0;
   overflow: hidden;
+  /* What's inside fits itself to the panel's width, which people drag, not the window's. */
+  container: side / inline-size;
 }
 
 .side-body {
@@ -275,7 +277,24 @@ async function remove() {
 
 .list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
+}
+
+@container side (max-width: 400px) {
+  .tabs {
+    gap: 0;
+    padding: 0 4px;
+  }
+
+  .tabs button:not(.hide) {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+
+  .count {
+    display: none;
+  }
 }
 
 @media (max-width: 900px) {
