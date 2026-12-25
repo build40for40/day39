@@ -37,6 +37,7 @@ interface HighlightRow {
   source: "auto" | "user";
   text_edited: number;
   colour: number;
+  background: string | null;
 }
 
 export const now = () => new Date().toISOString();
@@ -67,6 +68,7 @@ const highlightOf = (r: HighlightRow): Highlight => ({
   source: r.source,
   textEdited: Boolean(r.text_edited),
   colour: r.colour,
+  background: r.background,
 });
 
 export async function listEpisodes(db: D1Database, owner: string): Promise<Episode[]> {

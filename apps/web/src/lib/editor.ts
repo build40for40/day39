@@ -1,8 +1,9 @@
-import { PALETTE, subtitles, textBetween, type Caption, type Chapter, type EpisodeDetail, type Highlight, type Word } from "@day39/core";
+import { colourOf, PALETTE, photoIdOf, subtitles, textBetween, type Caption, type Chapter, type EpisodeDetail, type Highlight, type Word } from "@day39/core";
 import { computed, inject, provide, reactive, ref, shallowRef, type InjectionKey } from "vue";
-import { api, mediaUrl } from "../api.ts";
+import { api, mediaUrl, photoUrl } from "../api.ts";
 import { isWorking } from "./format.ts";
-import { cardBlob, recordClip, type ClipInput, type ClipLayout } from "./render.ts";
+import { shrinkPhoto } from "./photo.ts";
+import { cardBlob, recordClip, type Background, type ClipInput, type ClipLayout } from "./render.ts";
 
 export interface Clip {
   key: string;
@@ -23,6 +24,7 @@ export interface Preview {
   endMs: number;
   text: string;
   colour: number;
+  background: string | null;
 }
 
 export function createEditor(id: string) {
@@ -95,11 +97,24 @@ export function createEditor(id: string) {
   const preview = computed<Preview | null>(() => {
     if (selected.value) return selected.value;
     const p = pending.value;
-    if (p) return { id: null, ...p, text: textBetween(words.value, p.startMs, p.endMs).text, colour: highlights.value.length % PALETTE.length };
+    if (p) return { id: null, ...p, text: textBetween(words.value, p.startMs, p.endMs).text, colour: highlights.value.length % PALETTE.length, background: null };
     return highlights.value.find((h) => h.startMs <= currentMs.value && currentMs.value < h.endMs) ?? null;
   });
+  // Kept so the live preview, which draws every frame, reuses one image.
+  const photos = new Map<string, HTMLImageElement>();
+  function backgroundOf(h: Pick<Preview, "id" | "colour" | "background">): Background {
+    const photoId = photoIdOf(h);
+    if (!h.id || !photoId) return { colour: colourOf(h), photo: null };
+    let photo = photos.get(photoId);
+    if (!photo) {
+      photo = Object.assign(new Image(), { src: photoUrl(h.id, photoId) });
+      photo.addEventListener("error", () => photos.delete(photoId));
+      photos.set(photoId, photo);
+    }
+    return { colour: colourOf(h), photo };
+  }
   /** Everything a clip is drawn from, the same for the live preview and the recording. */
-  const clipSpec = (h: Pick<Preview, "startMs" | "endMs" | "colour">, layout: ClipLayout): Omit<ClipInput, "mediaUrl"> => ({
+  const clipSpec = (h: Preview, layout: ClipLayout): Omit<ClipInput, "mediaUrl"> => ({
     kind: episode.value?.mediaKind ?? "audio",
     layout,
     startMs: h.startMs,
@@ -107,9 +122,9 @@ export function createEditor(id: string) {
     words: words.value,
     header: chapterAt(h.startMs)?.title ?? episode.value?.title ?? "",
     credit: episode.value?.title ?? "",
-    colour: h.colour,
+    background: backgroundOf(h),
   });
-  const clipKey = (h: Highlight, layout: ClipLayout) => [layout, h.startMs, h.endMs, h.colour, chapterAt(h.startMs)?.title, episode.value?.title].join("|");
+  const clipKey = (h: Highlight, layout: ClipLayout) => [layout, h.startMs, h.endMs, layout === "audiogram" && (h.background ?? h.colour), chapterAt(h.startMs)?.title, episode.value?.title].join("|");
 
   const editor = {
     id,
@@ -164,8 +179,12 @@ export function createEditor(id: string) {
       selectedId.value = made.highlight.id;
       pending.value = null;
     },
-    async editHighlight(h: Highlight, change: { startMs?: number; endMs?: number; text?: string }) {
+    async editHighlight(h: Highlight, change: { startMs?: number; endMs?: number; text?: string; background?: string }) {
       const done = await run(() => api.editHighlight(h.id, change));
+      if (done) putHighlight(done.highlight);
+    },
+    async setPhoto(h: Highlight, file: File) {
+      const done = await run(async () => api.setPhoto(h.id, await shrinkPhoto(file)));
       if (done) putHighlight(done.highlight);
     },
     async removeHighlight(h: Highlight) {
@@ -180,7 +199,7 @@ export function createEditor(id: string) {
     editChapter: (c: Chapter, change: { startMs?: number; title?: string; summary?: string }) => run(async () => (detail.value = await api.editChapter(c.id, change))),
     removeChapter: (c: Chapter) => run(async () => (detail.value = await api.removeChapter(c.id))),
 
-    card: (h: Pick<Highlight, "text" | "startMs" | "colour">) => cardBlob({ text: h.text, credit: credit(h), colour: h.colour }),
+    card: (h: Preview) => cardBlob({ text: h.text, credit: credit(h), background: backgroundOf(h) }),
 
     /** The highlight's clip in one layout, recorded once and kept until the highlight changes. */
     async clip(h: Highlight, layout: ClipLayout): Promise<Clip | null> {

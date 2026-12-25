@@ -40,6 +40,8 @@ export interface Highlight {
   textEdited: boolean;
   /** Index into the card palette. */
   colour: number;
+  /** What a person chose instead of that colour: "#rrggbb" or "photo:<id>". See background.ts. */
+  background: string | null;
 }
 
 export interface EpisodeDetail {
@@ -62,7 +64,7 @@ export const MAX_UPLOAD_LABEL = "2 GB";
 export const MAX_EPISODES = 5;
 export const EPISODE_WINDOW_DAYS = 30;
 
-/** Background colours for cards and clips, taken in turn. Each is dark enough for white text. */
+/** Background colours for cards and audiograms, taken in turn until a person picks another. Each is dark enough for white text. */
 export const PALETTE = ["#E3121E", "#1F3A93", "#0F766E", "#6D28D9", "#C2410C", "#1E293B"] as const;
 
 /** Clips shorter or longer than this aren't worth posting. The card is still made. */

@@ -7,7 +7,7 @@ flowchart LR
     R[Canvas + MediaRecorder: cards and clips]
   end
   UI -->|upload in 50 MB parts| API[day39-api Worker]
-  API --> R2[(R2: media, transcript.json)]
+  API --> R2[(R2: media, transcript.json, photos)]
   API --> D1[(D1: episodes, chapters, highlights)]
   API --> Q[(Queue: day39-pipeline)]
   Q -->|transcribe| AAI([AssemblyAI])
@@ -39,12 +39,13 @@ Speaker labels matter even though the editor doesn't show them. Lines split wher
 ## Editing
 
 - A highlight a person makes takes its text from the transcript under it. Retiming one rereads the words, unless someone has typed over the text (`text_edited`).
+- A highlight's card and audiogram share a background: its turn in the palette, until a person picks a colour or uploads a photo (`highlights.background`). The browser shrinks a photo to a JPEG first, which also drops its metadata, and it's kept in R2 as `episodes/<id>/photos/<photo id>` until it's replaced or its highlight or episode is deleted. Text turns black on a light colour, and photos are dimmed under white text. Video clips keep their blurred frame.
 - Chapters store only their start. Each runs to the next one's start.
 - Everything is scoped to the signed-in WorkOS user (`episodes.owner`). There are no organizations or sharing yet.
 
 ## Rendering in the browser
 
-Workers can't run ffmpeg, so cards and clips are drawn on a canvas. A clip plays the media silently in a hidden element and records the canvas and the audio with `MediaRecorder`: MP4 in Chrome, Edge and Safari, WebM elsewhere. That's real time, so a 30 second clip takes 30 seconds, and the tab must stay in front. Clips are kept in memory until the highlight changes. The editor's Clip view draws its live preview with the same `drawClipFrame` from the episode's own player, so the preview and the download can't drift apart. If long videos turn out too slow or heavy, a Cloudflare Container running ffmpeg is the fallback.
+Workers can't run ffmpeg, so cards and clips are drawn on a canvas. A clip plays the media silently in a hidden element and records the canvas and the audio with `MediaRecorder`: MP4 in Chrome, Edge and Safari, WebM elsewhere. That's real time, so a 30 second clip takes 30 seconds, and the tab must stay open. A timer in a worker paces the frames, not `requestAnimationFrame`: browsers slow that down when the page is covered or slow to paint while the sound carries on, and the clip then repeats old frames. A throwaway recording first gets the video encoder going, which can take a second or two. Clips are kept in memory until the highlight changes. The editor's Clip view draws its live preview with the same `drawClipFrame` from the episode's own player, so the preview and the download can't drift apart. If long videos turn out too slow or heavy, a Cloudflare Container running ffmpeg is the fallback.
 
 ## Limits
 

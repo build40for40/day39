@@ -44,6 +44,8 @@ export async function signOut() {
   location.href = redirect;
 }
 
+/** A replaced photo has a new id, so the browser never shows the old one from its cache. */
+export const photoUrl = (hid: string, photoId: string) => `${API}/highlights/${hid}/photo?id=${photoId}`;
 export const mediaUrl = (id: string) => `${API}/episodes/${id}/media`;
 
 export const api = {
@@ -56,7 +58,8 @@ export const api = {
 
   addHighlight: (id: string, h: { startMs: number; endMs: number; text?: string }) =>
     call<{ highlight: Highlight }>(`/episodes/${id}/highlights`, send("POST", h)),
-  editHighlight: (hid: string, h: { startMs?: number; endMs?: number; text?: string }) => call<{ highlight: Highlight }>(`/highlights/${hid}`, send("PATCH", h)),
+  editHighlight: (hid: string, h: { startMs?: number; endMs?: number; text?: string; background?: string }) => call<{ highlight: Highlight }>(`/highlights/${hid}`, send("PATCH", h)),
+  setPhoto: (hid: string, photo: Blob) => call<{ highlight: Highlight }>(`/highlights/${hid}/photo`, { method: "PUT", body: photo }),
   removeHighlight: (hid: string) => call<void>(`/highlights/${hid}`, send("DELETE")),
 
   addChapter: (id: string, c: { startMs: number; title: string }) => call<EpisodeDetail>(`/episodes/${id}/chapters`, send("POST", c)),

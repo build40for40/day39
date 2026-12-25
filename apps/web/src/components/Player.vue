@@ -243,7 +243,7 @@ watch(
 );
 
 watch(
-  () => (view.value === "card" && target.value ? [target.value.text, target.value.colour, editor.credit(target.value)].join("|") : null),
+  () => (view.value === "card" && target.value ? [target.value.text, target.value.background ?? target.value.colour, editor.credit(target.value)].join("|") : null),
   async (key) => {
     if (!key || !target.value) return;
     const url = URL.createObjectURL(await editor.card(target.value));

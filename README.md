@@ -10,7 +10,7 @@ AssemblyAI transcribes with speaker labels, one Claude call picks the quotes and
 - **Transcribe** with AssemblyAI, then Claude Sonnet 5.5 splits the episode into chapters and picks up to 20 quotes. Claude Haiku 5.5 reviews each as a stranger in a feed would, drops any that don't stand alone and ranks the rest, and up to 15 are kept.
 - **Edit** on a timeline: drag a highlight's edges (they snap to words), select text in the transcript or drag across the timeline to make a new one, edit or delete any of them. Chapters can be renamed, moved, added and deleted too.
 - **Watch or listen** with the transcript as subtitles.
-- **Cards and clips**: a 1080x1080 PNG quote card for every highlight, and a 1080x1920 clip: the video with captions for a video episode, an audiogram (waveform and captions) for audio.
+- **Cards and clips**: a 1080x1080 PNG quote card for every highlight, and a 1080x1920 clip: the video with captions for a video episode, an audiogram (waveform and captions) for audio. Cards and audiograms go on any colour you pick or a photo you upload.
 - **Download** subtitles (SRT, VTT), the transcript, chapters in YouTube's format, the highlight list (CSV, JSON), every card, or all of it as a ZIP.
 - **Share** a card or clip through the phone's share sheet. See [docs/sharing.md](docs/sharing.md) for why there's no direct posting yet.
 

@@ -5,6 +5,7 @@ import { useEditor } from "../lib/editor.ts";
 import { seconds, slug, time } from "../lib/format.ts";
 import { canClip, type ClipLayout } from "../lib/render.ts";
 import { download, shareFile } from "../lib/share.ts";
+import BackgroundPicker from "./BackgroundPicker.vue";
 
 const props = defineProps<{ h: Highlight; index: number }>();
 const editor = useEditor();
@@ -47,7 +48,7 @@ async function save() {
 
 // The card preview is drawn when the row opens, and again whenever the highlight changes.
 watch(
-  () => [selected.value, props.h.text, props.h.colour, editor.credit(props.h)] as const,
+  () => [selected.value, props.h.text, props.h.background ?? props.h.colour, editor.credit(props.h)] as const,
   async ([open]) => {
     if (!open) return;
     const blob = await editor.card(props.h);
@@ -107,6 +108,7 @@ async function share(what: "card" | ClipLayout) {
       <img v-if="preview" class="card" :src="preview" alt="Quote card preview" />
       <div class="actions">
         <p v-if="h.reason" class="small muted">{{ h.reason }}</p>
+        <BackgroundPicker :h="h" />
         <div class="row">
           <span class="label small muted">Card</span>
           <button class="small" @click="save_('card')">Download PNG</button>
