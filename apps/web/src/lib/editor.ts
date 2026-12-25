@@ -92,7 +92,8 @@ export function createEditor(id: string) {
   }
 
   const chapterAt = (ms: number): Chapter | null => chapters.value.findLast((c) => c.startMs <= ms) ?? chapters.value[0] ?? null;
-  const credit = (h: Pick<Highlight, "startMs">) => [episode.value?.title, chapterAt(h.startMs)?.title].filter(Boolean).join(" · ");
+  /** Printed on cards and clips. Not the chapter: a person may name it differently wherever they publish. */
+  const credit = computed(() => episode.value?.title ?? "");
   /** The highlight to preview: the selected one, else the stretch being picked, else the one under the playhead. */
   const preview = computed<Preview | null>(() => {
     if (selected.value) return selected.value;
@@ -120,11 +121,10 @@ export function createEditor(id: string) {
     startMs: h.startMs,
     endMs: h.endMs,
     words: words.value,
-    header: chapterAt(h.startMs)?.title ?? episode.value?.title ?? "",
-    credit: episode.value?.title ?? "",
+    credit: credit.value,
     background: backgroundOf(h),
   });
-  const clipKey = (h: Highlight, layout: ClipLayout) => [layout, h.startMs, h.endMs, layout === "audiogram" && (h.background ?? h.colour), chapterAt(h.startMs)?.title, episode.value?.title].join("|");
+  const clipKey = (h: Highlight, layout: ClipLayout) => [layout, h.startMs, h.endMs, layout === "audiogram" && (h.background ?? h.colour), credit.value].join("|");
 
   const editor = {
     id,
@@ -199,7 +199,7 @@ export function createEditor(id: string) {
     editChapter: (c: Chapter, change: { startMs?: number; title?: string; summary?: string }) => run(async () => (detail.value = await api.editChapter(c.id, change))),
     removeChapter: (c: Chapter) => run(async () => (detail.value = await api.removeChapter(c.id))),
 
-    card: (h: Preview) => cardBlob({ text: h.text, credit: credit(h), background: backgroundOf(h) }),
+    card: (h: Preview) => cardBlob({ text: h.text, credit: credit.value, background: backgroundOf(h) }),
 
     /** The highlight's clip in one layout, recorded once and kept until the highlight changes. */
     async clip(h: Highlight, layout: ClipLayout): Promise<Clip | null> {

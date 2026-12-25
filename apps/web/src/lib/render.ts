@@ -144,7 +144,6 @@ export interface ClipInput {
   endMs: number;
   /** The transcript's words, for the captions. */
   words: Word[];
-  header: string;
   credit: string;
   /** Behind an audiogram. A video clip doesn't use it. */
   background: Background;
@@ -291,7 +290,7 @@ function padBlur(ctx: CanvasRenderingContext2D, video: HTMLVideoElement) {
   ctx.fillRect(0, 0, 1080, 1920);
 }
 
-/** The tallest a centred video can be with room for a two-line header above it and three lines of captions below. */
+/** The tallest a centred video can be with room for the credit above it and three lines of captions below. */
 const MAX_VIDEO_HEIGHT = 972;
 
 /**
@@ -316,13 +315,10 @@ export function drawClipFrame(
   ctx.font = `500 36px ${UI_FONT}`;
   ctx.fillStyle = ink(0.72);
   paragraph(ctx, input.credit, 80, 150, 920, 44, 1);
-  ctx.font = `56px ${FONT}`;
-  ctx.fillStyle = ink();
-  paragraph(ctx, input.header, 80, 214, 920, 68, 2);
 
   let captionTop = 1320;
   if (video) {
-    // The whole video in the middle of the frame, with the header above and the captions underneath.
+    // The whole video in the middle of the frame, with the credit above and the captions underneath.
     const scale = Math.min(W / video.videoWidth, MAX_VIDEO_HEIGHT / video.videoHeight);
     const w = Math.round(video.videoWidth * scale);
     const h = Math.round(video.videoHeight * scale);
